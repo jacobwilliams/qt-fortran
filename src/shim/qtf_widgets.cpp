@@ -55,11 +55,14 @@
 #include <QHeaderView>
 #include <QIcon>
 #include <QInputDialog>
+#include <QItemSelection>
+#include <QItemSelectionModel>
 #include <QLCDNumber>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListView>
 #include <QListWidget>
+#include <QLocale>
 #include <QMainWindow>
 #include <QMdiArea>
 #include <QMdiSubWindow>
@@ -125,6 +128,7 @@
 #include <QWizardPage>
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <map>
 #include <string>
 #include <vector>
@@ -165,146 +169,150 @@ enum : int {
     QTF_SIG_QLINEEDIT_EDITINGFINISHED = 1029,
     QTF_SIG_QSPINBOX_VALUECHANGED = 1030,
     QTF_SIG_QDOUBLESPINBOX_VALUECHANGED = 1031,
-    QTF_SIG_QABSTRACTSLIDER_VALUECHANGED = 1032,
-    QTF_SIG_QABSTRACTSLIDER_SLIDERMOVED = 1033,
-    QTF_SIG_QABSTRACTSLIDER_SLIDERPRESSED = 1034,
-    QTF_SIG_QABSTRACTSLIDER_SLIDERRELEASED = 1035,
-    QTF_SIG_QSCROLLBAR_RANGECHANGED = 1036,
-    QTF_SIG_QCOMBOBOX_CURRENTINDEXCHANGED = 1037,
-    QTF_SIG_QCOMBOBOX_CURRENTTEXTCHANGED = 1038,
-    QTF_SIG_QCOMBOBOX_ACTIVATED = 1039,
-    QTF_SIG_QSTACKEDLAYOUT_CURRENTCHANGED = 1040,
-    QTF_SIG_QSTACKEDLAYOUT_WIDGETREMOVED = 1041,
-    QTF_SIG_QDIALOG_ACCEPTED = 1042,
-    QTF_SIG_QDIALOG_REJECTED = 1043,
-    QTF_SIG_QDIALOG_FINISHED = 1044,
-    QTF_SIG_QTFTABLEMODEL_DATAREQUESTED = 1045,
-    QTF_SIG_QTFTABLEMODEL_DATAEDITED = 1046,
-    QTF_SIG_QTFTABLEMODEL_SORTREQUESTED = 1047,
-    QTF_SIG_QTFTABLEMODEL_CHECKCHANGED = 1048,
-    QTF_SIG_QTFTABLEMODEL_DRAGSTARTED = 1049,
-    QTF_SIG_QTFTABLEMODEL_DROPPED = 1050,
-    QTF_SIG_QABSTRACTITEMVIEW_CLICKED = 1051,
-    QTF_SIG_QABSTRACTITEMVIEW_DOUBLECLICKED = 1052,
-    QTF_SIG_QABSTRACTITEMVIEW_ACTIVATED = 1053,
-    QTF_SIG_QHEADERVIEW_SECTIONCLICKED = 1054,
-    QTF_SIG_QHEADERVIEW_SECTIONDOUBLECLICKED = 1055,
-    QTF_SIG_QHEADERVIEW_SECTIONRESIZED = 1056,
-    QTF_SIG_QHEADERVIEW_SECTIONMOVED = 1057,
-    QTF_SIG_QHEADERVIEW_SORTINDICATORCHANGED = 1058,
-    QTF_SIG_QTREEVIEW_NODECLICKED = 1059,
-    QTF_SIG_QTREEVIEW_NODEACTIVATED = 1060,
-    QTF_SIG_QTREEVIEW_CURRENTNODECHANGED = 1061,
-    QTF_SIG_QTREEVIEW_CURRENTFILECHANGED = 1062,
-    QTF_SIG_QTREEVIEW_FILEACTIVATED = 1063,
-    QTF_SIG_QTREEVIEW_EXPANDEDNODE = 1064,
-    QTF_SIG_QTREEVIEW_COLLAPSEDNODE = 1065,
-    QTF_SIG_QTFTREEMODEL_DATAREQUESTED = 1066,
-    QTF_SIG_QTFTREEMODEL_DATAEDITED = 1067,
-    QTF_SIG_QTFTREEMODEL_CHECKCHANGED = 1068,
-    QTF_SIG_QTFTREEMODEL_DRAGSTARTED = 1069,
-    QTF_SIG_QTFTREEMODEL_DROPPED = 1070,
-    QTF_SIG_QTFSORTFILTERPROXYMODEL_FILTERACCEPTSROW = 1071,
-    QTF_SIG_QFILESYSTEMMODEL_DIRECTORYLOADED = 1072,
-    QTF_SIG_QFILESYSTEMMODEL_ROOTPATHCHANGED = 1073,
-    QTF_SIG_QTFITEMDELEGATE_PAINTCELL = 1074,
-    QTF_SIG_QTABLEWIDGET_CELLCLICKED = 1075,
-    QTF_SIG_QTABLEWIDGET_CELLDOUBLECLICKED = 1076,
-    QTF_SIG_QTABLEWIDGET_CELLCHANGED = 1077,
-    QTF_SIG_QTABLEWIDGET_CURRENTCELLCHANGED = 1078,
-    QTF_SIG_QLISTWIDGET_CURRENTROWCHANGED = 1079,
-    QTF_SIG_QLISTWIDGET_CURRENTTEXTCHANGED = 1080,
-    QTF_SIG_QLISTWIDGET_ITEMDOUBLECLICKED = 1081,
-    QTF_SIG_QTREEWIDGET_ITEMCLICKED = 1082,
-    QTF_SIG_QTREEWIDGET_ITEMDOUBLECLICKED = 1083,
-    QTF_SIG_QTREEWIDGET_ITEMCHANGED = 1084,
-    QTF_SIG_QTREEWIDGET_CURRENTITEMCHANGED = 1085,
-    QTF_SIG_QTREEWIDGET_ITEMEXPANDED = 1086,
-    QTF_SIG_QTREEWIDGET_ITEMCOLLAPSED = 1087,
-    QTF_SIG_QTEXTEDIT_TEXTCHANGED = 1088,
-    QTF_SIG_QPLAINTEXTEDIT_TEXTCHANGED = 1089,
-    QTF_SIG_QPLAINTEXTEDIT_CURSORPOSITIONCHANGED = 1090,
-    QTF_SIG_QPLAINTEXTEDIT_SELECTIONCHANGED = 1091,
-    QTF_SIG_QPLAINTEXTEDIT_BLOCKCOUNTCHANGED = 1092,
-    QTF_SIG_QPLAINTEXTEDIT_MODIFICATIONCHANGED = 1093,
-    QTF_SIG_QPLAINTEXTEDIT_UNDOAVAILABLE = 1094,
-    QTF_SIG_QPLAINTEXTEDIT_REDOAVAILABLE = 1095,
-    QTF_SIG_QPLAINTEXTEDIT_COPYAVAILABLE = 1096,
-    QTF_SIG_QTFPLAINTEXTEDIT_VIEWPORTPAINTEVENT = 1097,
-    QTF_SIG_QTABWIDGET_CURRENTCHANGED = 1098,
-    QTF_SIG_QTABWIDGET_TABCLOSEREQUESTED = 1099,
-    QTF_SIG_QTABWIDGET_TABBARCLICKED = 1100,
-    QTF_SIG_QTABBAR_CURRENTCHANGED = 1101,
-    QTF_SIG_QTABBAR_TABCLOSEREQUESTED = 1102,
-    QTF_SIG_QTABBAR_TABMOVED = 1103,
-    QTF_SIG_QTABBAR_TABBARCLICKED = 1104,
-    QTF_SIG_QTABBAR_TABBARDOUBLECLICKED = 1105,
-    QTF_SIG_QSTACKEDWIDGET_CURRENTCHANGED = 1106,
-    QTF_SIG_QSTACKEDWIDGET_WIDGETREMOVED = 1107,
-    QTF_SIG_QSPLITTER_SPLITTERMOVED = 1108,
-    QTF_SIG_QGROUPBOX_TOGGLED = 1109,
-    QTF_SIG_QGROUPBOX_CLICKED = 1110,
-    QTF_SIG_QDOCKWIDGET_VISIBILITYCHANGED = 1111,
-    QTF_SIG_QDOCKWIDGET_TOPLEVELCHANGED = 1112,
-    QTF_SIG_QDOCKWIDGET_DOCKLOCATIONCHANGED = 1113,
-    QTF_SIG_QDOCKWIDGET_FEATURESCHANGED = 1114,
-    QTF_SIG_QPROGRESSBAR_VALUECHANGED = 1115,
-    QTF_SIG_QBUTTONGROUP_IDCLICKED = 1116,
-    QTF_SIG_QDATEEDIT_DATECHANGED = 1117,
-    QTF_SIG_QTIMEEDIT_TIMECHANGED = 1118,
-    QTF_SIG_QCALENDARWIDGET_SELECTIONCHANGED = 1119,
-    QTF_SIG_QCALENDARWIDGET_CLICKED = 1120,
-    QTF_SIG_QCALENDARWIDGET_ACTIVATED = 1121,
-    QTF_SIG_QPROGRESSDIALOG_CANCELED = 1122,
-    QTF_SIG_QDIALOGBUTTONBOX_ACCEPTED = 1123,
-    QTF_SIG_QDIALOGBUTTONBOX_REJECTED = 1124,
-    QTF_SIG_QDIALOGBUTTONBOX_HELPREQUESTED = 1125,
-    QTF_SIG_QDIALOGBUTTONBOX_CLICKED = 1126,
-    QTF_SIG_QDIALOGBUTTONBOX_CLICKEDROLE = 1127,
-    QTF_SIG_QCOMPLETER_ACTIVATED = 1128,
-    QTF_SIG_QCOMPLETER_HIGHLIGHTED = 1129,
-    QTF_SIG_QDATETIMEEDIT_DATETIMECHANGED = 1130,
-    QTF_SIG_QTEXTBROWSER_ANCHORCLICKED = 1131,
-    QTF_SIG_QTEXTBROWSER_SOURCECHANGED = 1132,
-    QTF_SIG_QTEXTBROWSER_BACKWARDAVAILABLE = 1133,
-    QTF_SIG_QTEXTBROWSER_FORWARDAVAILABLE = 1134,
-    QTF_SIG_QTOOLBOX_CURRENTCHANGED = 1135,
-    QTF_SIG_QSPLASHSCREEN_MESSAGECHANGED = 1136,
-    QTF_SIG_QMDISUBWINDOW_ABOUTTOACTIVATE = 1137,
-    QTF_SIG_QMDIAREA_SUBWINDOWACTIVATED = 1138,
-    QTF_SIG_QWIZARDPAGE_COMPLETECHANGED = 1139,
-    QTF_SIG_QWIZARD_CURRENTIDCHANGED = 1140,
-    QTF_SIG_QWIZARD_HELPREQUESTED = 1141,
-    QTF_SIG_QUNDOSTACK_REDOREQUESTED = 1142,
-    QTF_SIG_QUNDOSTACK_UNDOREQUESTED = 1143,
-    QTF_SIG_QUNDOSTACK_CANUNDOCHANGED = 1144,
-    QTF_SIG_QUNDOSTACK_CANREDOCHANGED = 1145,
-    QTF_SIG_QUNDOSTACK_INDEXCHANGED = 1146,
-    QTF_SIG_QUNDOSTACK_CLEANCHANGED = 1147,
-    QTF_SIG_QUNDOSTACK_UNDOTEXTCHANGED = 1148,
-    QTF_SIG_QUNDOSTACK_REDOTEXTCHANGED = 1149,
-    QTF_SIG_QTFEVENTFILTER_MOUSEPRESSEVENT = 1150,
-    QTF_SIG_QTFEVENTFILTER_MOUSERELEASEEVENT = 1151,
-    QTF_SIG_QTFEVENTFILTER_MOUSEMOVEEVENT = 1152,
-    QTF_SIG_QTFEVENTFILTER_MOUSEDOUBLECLICKEVENT = 1153,
-    QTF_SIG_QTFEVENTFILTER_WHEELEVENT = 1154,
-    QTF_SIG_QTFEVENTFILTER_KEYPRESSEVENT = 1155,
-    QTF_SIG_QTFEVENTFILTER_KEYRELEASEEVENT = 1156,
-    QTF_SIG_QTFEVENTFILTER_DRAGENTEREVENT = 1157,
-    QTF_SIG_QTFEVENTFILTER_DRAGMOVEEVENT = 1158,
-    QTF_SIG_QTFEVENTFILTER_DRAGLEAVEEVENT = 1159,
-    QTF_SIG_QTFEVENTFILTER_DROPEVENT = 1160,
-    QTF_SIG_QTFEVENTFILTER_RESIZEEVENT = 1161,
-    QTF_SIG_QTFEVENTFILTER_EXPOSEEVENT = 1162,
-    QTF_SIG_QTFEVENTFILTER_UPDATEREQUEST = 1163,
-    QTF_SIG_QTFEVENTFILTER_ENTEREVENT = 1164,
-    QTF_SIG_QTFEVENTFILTER_LEAVEEVENT = 1165,
-    QTF_SIG_QTFEVENTFILTER_FOCUSINEVENT = 1166,
-    QTF_SIG_QTFEVENTFILTER_FOCUSOUTEVENT = 1167,
-    QTF_SIG_QTFEVENTFILTER_SHOWEVENT = 1168,
-    QTF_SIG_QTFEVENTFILTER_HIDEEVENT = 1169,
-    QTF_SIG_QTFEVENTFILTER_SURFACECREATED = 1170,
-    QTF_SIG_QTFEVENTFILTER_SURFACEABOUTTOBEDESTROYED = 1171,
+    QTF_SIG_QDOUBLESPINBOX_TEXTFROMVALUE = 1032,
+    QTF_SIG_QABSTRACTSLIDER_VALUECHANGED = 1033,
+    QTF_SIG_QABSTRACTSLIDER_SLIDERMOVED = 1034,
+    QTF_SIG_QABSTRACTSLIDER_SLIDERPRESSED = 1035,
+    QTF_SIG_QABSTRACTSLIDER_SLIDERRELEASED = 1036,
+    QTF_SIG_QSCROLLBAR_RANGECHANGED = 1037,
+    QTF_SIG_QCOMBOBOX_CURRENTINDEXCHANGED = 1038,
+    QTF_SIG_QCOMBOBOX_CURRENTTEXTCHANGED = 1039,
+    QTF_SIG_QCOMBOBOX_ACTIVATED = 1040,
+    QTF_SIG_QSTACKEDLAYOUT_CURRENTCHANGED = 1041,
+    QTF_SIG_QSTACKEDLAYOUT_WIDGETREMOVED = 1042,
+    QTF_SIG_QDIALOG_ACCEPTED = 1043,
+    QTF_SIG_QDIALOG_REJECTED = 1044,
+    QTF_SIG_QDIALOG_FINISHED = 1045,
+    QTF_SIG_QITEMSELECTIONMODEL_SELECTIONCHANGED = 1046,
+    QTF_SIG_QITEMSELECTIONMODEL_CURRENTCHANGED = 1047,
+    QTF_SIG_QTFTABLEMODEL_DATAREQUESTED = 1048,
+    QTF_SIG_QTFTABLEMODEL_DATAEDITED = 1049,
+    QTF_SIG_QTFTABLEMODEL_SORTREQUESTED = 1050,
+    QTF_SIG_QTFTABLEMODEL_CHECKCHANGED = 1051,
+    QTF_SIG_QTFTABLEMODEL_DRAGSTARTED = 1052,
+    QTF_SIG_QTFTABLEMODEL_DROPPED = 1053,
+    QTF_SIG_QABSTRACTITEMVIEW_CLICKED = 1054,
+    QTF_SIG_QABSTRACTITEMVIEW_DOUBLECLICKED = 1055,
+    QTF_SIG_QABSTRACTITEMVIEW_ACTIVATED = 1056,
+    QTF_SIG_QHEADERVIEW_SECTIONCLICKED = 1057,
+    QTF_SIG_QHEADERVIEW_SECTIONDOUBLECLICKED = 1058,
+    QTF_SIG_QHEADERVIEW_SECTIONRESIZED = 1059,
+    QTF_SIG_QHEADERVIEW_SECTIONMOVED = 1060,
+    QTF_SIG_QHEADERVIEW_SORTINDICATORCHANGED = 1061,
+    QTF_SIG_QTREEVIEW_NODECLICKED = 1062,
+    QTF_SIG_QTREEVIEW_NODEACTIVATED = 1063,
+    QTF_SIG_QTREEVIEW_CURRENTNODECHANGED = 1064,
+    QTF_SIG_QTREEVIEW_CURRENTFILECHANGED = 1065,
+    QTF_SIG_QTREEVIEW_FILEACTIVATED = 1066,
+    QTF_SIG_QTREEVIEW_EXPANDEDNODE = 1067,
+    QTF_SIG_QTREEVIEW_COLLAPSEDNODE = 1068,
+    QTF_SIG_QTFTREEMODEL_DATAREQUESTED = 1069,
+    QTF_SIG_QTFTREEMODEL_DATAEDITED = 1070,
+    QTF_SIG_QTFTREEMODEL_CHECKCHANGED = 1071,
+    QTF_SIG_QTFTREEMODEL_DRAGSTARTED = 1072,
+    QTF_SIG_QTFTREEMODEL_DROPPED = 1073,
+    QTF_SIG_QTFSORTFILTERPROXYMODEL_FILTERACCEPTSROW = 1074,
+    QTF_SIG_QFILESYSTEMMODEL_DIRECTORYLOADED = 1075,
+    QTF_SIG_QFILESYSTEMMODEL_ROOTPATHCHANGED = 1076,
+    QTF_SIG_QTFITEMDELEGATE_PAINTCELL = 1077,
+    QTF_SIG_QTABLEWIDGET_CELLCLICKED = 1078,
+    QTF_SIG_QTABLEWIDGET_CELLDOUBLECLICKED = 1079,
+    QTF_SIG_QTABLEWIDGET_CELLCHANGED = 1080,
+    QTF_SIG_QTABLEWIDGET_CURRENTCELLCHANGED = 1081,
+    QTF_SIG_QLISTWIDGET_CURRENTROWCHANGED = 1082,
+    QTF_SIG_QLISTWIDGET_CURRENTTEXTCHANGED = 1083,
+    QTF_SIG_QLISTWIDGET_ITEMDOUBLECLICKED = 1084,
+    QTF_SIG_QTREEWIDGET_ITEMCLICKED = 1085,
+    QTF_SIG_QTREEWIDGET_ITEMDOUBLECLICKED = 1086,
+    QTF_SIG_QTREEWIDGET_ITEMCHANGED = 1087,
+    QTF_SIG_QTREEWIDGET_CURRENTITEMCHANGED = 1088,
+    QTF_SIG_QTREEWIDGET_ITEMEXPANDED = 1089,
+    QTF_SIG_QTREEWIDGET_ITEMCOLLAPSED = 1090,
+    QTF_SIG_QTREEWIDGET_ITEMSELECTIONCHANGED = 1091,
+    QTF_SIG_QTEXTEDIT_TEXTCHANGED = 1092,
+    QTF_SIG_QPLAINTEXTEDIT_TEXTCHANGED = 1093,
+    QTF_SIG_QPLAINTEXTEDIT_CURSORPOSITIONCHANGED = 1094,
+    QTF_SIG_QPLAINTEXTEDIT_SELECTIONCHANGED = 1095,
+    QTF_SIG_QPLAINTEXTEDIT_BLOCKCOUNTCHANGED = 1096,
+    QTF_SIG_QPLAINTEXTEDIT_MODIFICATIONCHANGED = 1097,
+    QTF_SIG_QPLAINTEXTEDIT_UNDOAVAILABLE = 1098,
+    QTF_SIG_QPLAINTEXTEDIT_REDOAVAILABLE = 1099,
+    QTF_SIG_QPLAINTEXTEDIT_COPYAVAILABLE = 1100,
+    QTF_SIG_QTFPLAINTEXTEDIT_VIEWPORTPAINTEVENT = 1101,
+    QTF_SIG_QTABWIDGET_CURRENTCHANGED = 1102,
+    QTF_SIG_QTABWIDGET_TABCLOSEREQUESTED = 1103,
+    QTF_SIG_QTABWIDGET_TABBARCLICKED = 1104,
+    QTF_SIG_QTABBAR_CURRENTCHANGED = 1105,
+    QTF_SIG_QTABBAR_TABCLOSEREQUESTED = 1106,
+    QTF_SIG_QTABBAR_TABMOVED = 1107,
+    QTF_SIG_QTABBAR_TABBARCLICKED = 1108,
+    QTF_SIG_QTABBAR_TABBARDOUBLECLICKED = 1109,
+    QTF_SIG_QSTACKEDWIDGET_CURRENTCHANGED = 1110,
+    QTF_SIG_QSTACKEDWIDGET_WIDGETREMOVED = 1111,
+    QTF_SIG_QSPLITTER_SPLITTERMOVED = 1112,
+    QTF_SIG_QGROUPBOX_TOGGLED = 1113,
+    QTF_SIG_QGROUPBOX_CLICKED = 1114,
+    QTF_SIG_QDOCKWIDGET_VISIBILITYCHANGED = 1115,
+    QTF_SIG_QDOCKWIDGET_TOPLEVELCHANGED = 1116,
+    QTF_SIG_QDOCKWIDGET_DOCKLOCATIONCHANGED = 1117,
+    QTF_SIG_QDOCKWIDGET_FEATURESCHANGED = 1118,
+    QTF_SIG_QPROGRESSBAR_VALUECHANGED = 1119,
+    QTF_SIG_QBUTTONGROUP_IDCLICKED = 1120,
+    QTF_SIG_QDATEEDIT_DATECHANGED = 1121,
+    QTF_SIG_QTIMEEDIT_TIMECHANGED = 1122,
+    QTF_SIG_QCALENDARWIDGET_SELECTIONCHANGED = 1123,
+    QTF_SIG_QCALENDARWIDGET_CLICKED = 1124,
+    QTF_SIG_QCALENDARWIDGET_ACTIVATED = 1125,
+    QTF_SIG_QPROGRESSDIALOG_CANCELED = 1126,
+    QTF_SIG_QDIALOGBUTTONBOX_ACCEPTED = 1127,
+    QTF_SIG_QDIALOGBUTTONBOX_REJECTED = 1128,
+    QTF_SIG_QDIALOGBUTTONBOX_HELPREQUESTED = 1129,
+    QTF_SIG_QDIALOGBUTTONBOX_CLICKED = 1130,
+    QTF_SIG_QDIALOGBUTTONBOX_CLICKEDROLE = 1131,
+    QTF_SIG_QCOMPLETER_ACTIVATED = 1132,
+    QTF_SIG_QCOMPLETER_HIGHLIGHTED = 1133,
+    QTF_SIG_QDATETIMEEDIT_DATETIMECHANGED = 1134,
+    QTF_SIG_QTEXTBROWSER_ANCHORCLICKED = 1135,
+    QTF_SIG_QTEXTBROWSER_SOURCECHANGED = 1136,
+    QTF_SIG_QTEXTBROWSER_BACKWARDAVAILABLE = 1137,
+    QTF_SIG_QTEXTBROWSER_FORWARDAVAILABLE = 1138,
+    QTF_SIG_QTOOLBOX_CURRENTCHANGED = 1139,
+    QTF_SIG_QSPLASHSCREEN_MESSAGECHANGED = 1140,
+    QTF_SIG_QMDISUBWINDOW_ABOUTTOACTIVATE = 1141,
+    QTF_SIG_QMDIAREA_SUBWINDOWACTIVATED = 1142,
+    QTF_SIG_QWIZARDPAGE_COMPLETECHANGED = 1143,
+    QTF_SIG_QWIZARD_CURRENTIDCHANGED = 1144,
+    QTF_SIG_QWIZARD_HELPREQUESTED = 1145,
+    QTF_SIG_QUNDOSTACK_REDOREQUESTED = 1146,
+    QTF_SIG_QUNDOSTACK_UNDOREQUESTED = 1147,
+    QTF_SIG_QUNDOSTACK_CANUNDOCHANGED = 1148,
+    QTF_SIG_QUNDOSTACK_CANREDOCHANGED = 1149,
+    QTF_SIG_QUNDOSTACK_INDEXCHANGED = 1150,
+    QTF_SIG_QUNDOSTACK_CLEANCHANGED = 1151,
+    QTF_SIG_QUNDOSTACK_UNDOTEXTCHANGED = 1152,
+    QTF_SIG_QUNDOSTACK_REDOTEXTCHANGED = 1153,
+    QTF_SIG_QTFEVENTFILTER_MOUSEPRESSEVENT = 1154,
+    QTF_SIG_QTFEVENTFILTER_MOUSERELEASEEVENT = 1155,
+    QTF_SIG_QTFEVENTFILTER_MOUSEMOVEEVENT = 1156,
+    QTF_SIG_QTFEVENTFILTER_MOUSEDOUBLECLICKEVENT = 1157,
+    QTF_SIG_QTFEVENTFILTER_WHEELEVENT = 1158,
+    QTF_SIG_QTFEVENTFILTER_KEYPRESSEVENT = 1159,
+    QTF_SIG_QTFEVENTFILTER_KEYRELEASEEVENT = 1160,
+    QTF_SIG_QTFEVENTFILTER_DRAGENTEREVENT = 1161,
+    QTF_SIG_QTFEVENTFILTER_DRAGMOVEEVENT = 1162,
+    QTF_SIG_QTFEVENTFILTER_DRAGLEAVEEVENT = 1163,
+    QTF_SIG_QTFEVENTFILTER_DROPEVENT = 1164,
+    QTF_SIG_QTFEVENTFILTER_RESIZEEVENT = 1165,
+    QTF_SIG_QTFEVENTFILTER_EXPOSEEVENT = 1166,
+    QTF_SIG_QTFEVENTFILTER_UPDATEREQUEST = 1167,
+    QTF_SIG_QTFEVENTFILTER_ENTEREVENT = 1168,
+    QTF_SIG_QTFEVENTFILTER_LEAVEEVENT = 1169,
+    QTF_SIG_QTFEVENTFILTER_FOCUSINEVENT = 1170,
+    QTF_SIG_QTFEVENTFILTER_FOCUSOUTEVENT = 1171,
+    QTF_SIG_QTFEVENTFILTER_SHOWEVENT = 1172,
+    QTF_SIG_QTFEVENTFILTER_HIDEEVENT = 1173,
+    QTF_SIG_QTFEVENTFILTER_SURFACECREATED = 1174,
+    QTF_SIG_QTFEVENTFILTER_SURFACEABOUTTOBEDESTROYED = 1175,
 };
 
 // Use the style called `name` (QStyleFactory::keys); false if there is none.
@@ -1420,6 +1428,107 @@ static bool connect_proxy_filter(void *s, const qtf_slot &ref) {
     return true;
 }
 
+// QModelIndex is a value in Fortran: its row, column, internal id and model.
+// Rebuild one from them (createIndex is protected).
+struct QtfIndexMaker : public QAbstractItemModel {
+    static QModelIndex make(int row, int column, long long id, const QAbstractItemModel *model) {
+        QModelIndex (QAbstractItemModel::*create)(int, int, quintptr) const = &QtfIndexMaker::createIndex;
+        return model && row >= 0 && column >= 0 ? (model->*create)(row, column, quintptr(id)) : QModelIndex();
+    }
+};
+
+static void *qtf_index_model(const QModelIndex &i) { return const_cast<QAbstractItemModel *>(i.model()); }
+
+// A list of indexes as a malloc'd array (mirrors type(qtf_index_data) in qt_widgets).
+struct QtfIndexData {
+    int row, column;
+    long long id;
+    void *model;
+};
+
+static void *qtf_indexes_to_c(const QModelIndexList &list, int *len) {
+    *len = static_cast<int>(list.size());
+    auto *p = static_cast<QtfIndexData *>(std::malloc(sizeof(QtfIndexData) * (list.size() + 1)));
+    for (qsizetype k = 0; k < list.size(); ++k)
+        p[k] = {list[k].row(), list[k].column(), static_cast<long long>(list[k].internalId()), qtf_index_model(list[k])};
+    return p;
+}
+
+// QtfDoubleSpinBox: a QDoubleSpinBox whose textFromValue is a Fortran slot.
+// The slots change only what is shown. Typed text is a number in the widget's
+// locale or in the C locale (scientific notation too), and text that is just
+// what the slots made of the current value keeps that value, so a format that
+// shows fewer digits never loses precision.
+class QtfDoubleSpinBox : public QDoubleSpinBox {
+  public:
+    using QDoubleSpinBox::QDoubleSpinBox;
+    std::vector<qtf_slot> text_handlers;
+
+    QString textFromValue(double value) const override {
+        QString text = QDoubleSpinBox::textFromValue(value);
+        const std::vector<qtf_slot> targets = text_handlers;
+        for (const qtf_slot &h : targets) {
+            const QByteArray b = text.toUtf8();
+            qtf_args a{};
+            a.d[0] = value;
+            a.s = b.constData();
+            a.slen = static_cast<int32_t>(b.size());
+            a.p = &text;   // set by qtf_spin_set_text
+            qtf_emit(h, a);
+        }
+        return text;
+    }
+
+    double valueFromText(const QString &text) const override {
+        if (!custom()) return QDoubleSpinBox::valueFromText(text);
+        const QString t = stripped(text);
+        if (t == textFromValue(value()).trimmed()) return value();
+        double v = 0;
+        if (!number(t, &v)) return value();
+        return QString::number(v, 'f', decimals()).toDouble();   // as Qt rounds values
+    }
+
+    QValidator::State validate(QString &text, int &pos) const override {
+        if (!custom()) return QDoubleSpinBox::validate(text, pos);
+        const QString t = stripped(text);
+        if (t == textFromValue(value()).trimmed()) return QValidator::Acceptable;
+        double v = 0;
+        return number(t, &v) && v >= minimum() && v <= maximum() ? QValidator::Acceptable : QValidator::Intermediate;
+    }
+
+  private:
+    bool custom() const {
+        return std::any_of(text_handlers.begin(), text_handlers.end(), [](const qtf_slot &h) { return h->alive; });
+    }
+
+    // The text without the prefix and suffix.
+    QString stripped(QString t) const {
+        if (!prefix().isEmpty() && t.startsWith(prefix())) t.remove(0, prefix().size());
+        if (!suffix().isEmpty() && t.endsWith(suffix())) t.chop(suffix().size());
+        return t.trimmed();
+    }
+
+    bool number(const QString &t, double *v) const {
+        bool ok = false;
+        *v = locale().toDouble(t, &ok);
+        if (!ok) *v = QLocale::c().toDouble(t, &ok);
+        return ok && std::isfinite(*v);
+    }
+};
+
+// Called by a textFromValue slot's handler with the text the slot made.
+QTF_API void qtf_spin_set_text(void *text, const char *s, int len) { *as<QString>(text) = qtf_qstring(s, len); }
+
+// Attach a slot to a QtfDoubleSpinBox's textFromValue, and show the value with it.
+static bool connect_spin_text(void *s, const qtf_slot &ref) {
+    auto *b = dynamic_cast<QtfDoubleSpinBox *>(static_cast<QObject *>(s));
+    if (!b) return false;
+    b->text_handlers.push_back(ref);
+    b->setValue(b->value());   // shows the new text (the value stays)
+    b->updateGeometry();
+    return true;
+}
+
 // Item data: the integer stored with an item (-1 if none).
 static int qtf_item_int(const QVariant &v) {
     bool ok = false;
@@ -1625,6 +1734,9 @@ QTF_API void qtf_qapplication_setAttribute(int attribute, int on) {
 QTF_API int qtf_qapplication_testAttribute(int attribute) {
     return qtf_bool(QCoreApplication::testAttribute(Qt::ApplicationAttribute(Qt::ApplicationAttribute(attribute))));
 }
+
+// How far the mouse must move with the button pressed (in pixels, `manhattanLength` of the distance) before a drag starts: compare it in a mouseMoveEvent slot before calling `drag%exec`.
+QTF_API int qtf_qapplication_startDragDistance(void) { return QApplication::startDragDistance(); }
 
 // Set the organization name (used by QSettings to find the settings).
 QTF_API void qtf_qapplication_setOrganizationName(const char *name, int name_len) {
@@ -1958,6 +2070,17 @@ QTF_API double qtf_qwidget_devicePixelRatio(void *self) { return as<QWidget>(sel
 // A widget that embeds `window` (e.g. an OpenGL QWindow rendered by an external engine) in a widget layout; the container takes ownership of the window.
 QTF_API void *qtf_qwidget_createWindowContainer(void *window, void *parent) {
     return QWidget::createWindowContainer(as<QWindow>(window), as<QWidget>(parent));
+}
+
+// The native window of a top-level widget, e.g. for `startSystemMove`. A null handle (`isNull()`) before the window is first shown, and for widgets inside a window (use the window's).
+QTF_API void *qtf_qwidget_windowHandle(void *self) { return as<QWidget>(self)->windowHandle(); }
+
+// The locale the widget shows and reads numbers and dates with (delete it when done).
+QTF_API void *qtf_qwidget_locale(void *self) { return new QLocale(as<QWidget>(self)->locale()); }
+
+// Use `locale` (copied) for the widget and its children, e.g. `QLocale_c()` for a '.' as the decimal point everywhere.
+QTF_API void qtf_qwidget_setLocale(void *self, void *locale) {
+    as<QWidget>(self)->setLocale(*as<QLocale>(locale));
 }
 
 // Show the window maximized.
@@ -2473,7 +2596,7 @@ QTF_API void qtf_qspinbox_setSuffix(void *self, const char *suffix, int suffix_l
 // QDoubleSpinBox
 
 // Create a spin box for real values (range 0..99.99).
-QTF_API void *qtf_qdoublespinbox_new(void *parent) { return new QDoubleSpinBox(as<QWidget>(parent)); }
+QTF_API void *qtf_qdoublespinbox_new(void *parent) { return new QtfDoubleSpinBox(as<QWidget>(parent)); }
 
 // Set the allowed range.
 QTF_API void qtf_qdoublespinbox_setRange(void *self, double minimum, double maximum) {
@@ -2519,6 +2642,14 @@ QTF_API void qtf_qdoublespinbox_setPrefix(void *self, const char *prefix, int pr
 QTF_API void qtf_qdoublespinbox_setSuffix(void *self, const char *suffix, int suffix_len) {
     as<QDoubleSpinBox>(self)->setSuffix(qtf_qstring(suffix, suffix_len));
 }
+
+// The number as shown, without prefix and suffix.
+QTF_API char *qtf_qdoublespinbox_cleanText(void *self, int *len) {
+    return qtf_to_c(as<QDoubleSpinBox>(self)->cleanText(), len);
+}
+
+// Take the text in the editor as the value now (as pressing Enter does).
+QTF_API void qtf_qdoublespinbox_interpretText(void *self) { as<QDoubleSpinBox>(self)->interpretText(); }
 
 // ---------------------------------------------------------------------------
 // QAbstractSlider
@@ -3195,18 +3326,159 @@ QTF_API char *qtf_qfiledialog_getExistingDirectory(const char *caption, int capt
 // ---------------------------------------------------------------------------
 // QAbstractItemModel
 
-// Number of (top-level) rows.
-QTF_API int qtf_qabstractitemmodel_rowCount(void *self) { return as<QAbstractItemModel>(self)->rowCount(); }
+// Number of rows under `parent` (default: top-level rows).
+QTF_API int qtf_qabstractitemmodel_rowCount(void *self, int parent_r, int parent_c, long long parent_id, void *parent_m) {
+    return as<QAbstractItemModel>(self)->rowCount(QtfIndexMaker::make(parent_r, parent_c, parent_id, as<QAbstractItemModel>(parent_m)));
+}
 
 // Number of columns.
-QTF_API int qtf_qabstractitemmodel_columnCount(void *self) {
-    return as<QAbstractItemModel>(self)->columnCount();
+QTF_API int qtf_qabstractitemmodel_columnCount(void *self, int parent_r, int parent_c, long long parent_id, void *parent_m) {
+    return as<QAbstractItemModel>(self)->columnCount(QtfIndexMaker::make(parent_r, parent_c, parent_id, as<QAbstractItemModel>(parent_m)));
+}
+
+// The item at a row and column (0-based) under `parent` (default: top level); not valid if there is none.
+QTF_API void qtf_qabstractitemmodel_index(void *self, int row, int column, int parent_r, int parent_c, long long parent_id, void *parent_m, int *res_r, int *res_c, long long *res_id, qtf_handle *res_m) {
+    const auto v_ = as<QAbstractItemModel>(self)->index(row, column, QtfIndexMaker::make(parent_r, parent_c, parent_id, as<QAbstractItemModel>(parent_m)));
+    *res_r = v_.row();
+    *res_c = v_.column();
+    *res_id = static_cast<long long>(v_.internalId());
+    *res_m = qtf_index_model(v_);
+}
+
+// The parent of an item (Qt's QAbstractItemModel::parent(index); not valid for a top-level item).
+QTF_API void qtf_qabstractitemmodel_parentIndex(void *self, int index_r, int index_c, long long index_id, void *index_m, int *res_r, int *res_c, long long *res_id, qtf_handle *res_m) {
+    const auto v_ = as<QAbstractItemModel>(self)->parent(QtfIndexMaker::make(index_r, index_c, index_id, as<QAbstractItemModel>(index_m)));
+    *res_r = v_.row();
+    *res_c = v_.column();
+    *res_id = static_cast<long long>(v_.internalId());
+    *res_m = qtf_index_model(v_);
+}
+
+// An item's data in a role, as text (default: the text shown).
+QTF_API char *qtf_qabstractitemmodel_data(void *self, int index_r, int index_c, long long index_id, void *index_m, int role, int *len) {
+    return qtf_to_c(as<QAbstractItemModel>(self)->data(QtfIndexMaker::make(index_r, index_c, index_id, as<QAbstractItemModel>(index_m)), role).toString(), len);
 }
 
 // True if `data` holds items dragged from this model (a QtfTableModel, QtfListModel or QtfTreeModel; through a proxy, the source model): then `data%items()` are its rows or nodes.
 QTF_API int qtf_qabstractitemmodel_isDragSource(void *self, void *data) {
     return qtf_bool(qtf_items_from(as<QMimeData>(data), static_cast<const QAbstractItemModel *>(as<QAbstractItemModel>(self))));
 }
+
+// ---------------------------------------------------------------------------
+// QItemSelection
+
+// Release a selection.
+QTF_API void qtf_qitemselection_delete(void *self) { delete as<QItemSelection>(self); }
+
+// An empty selection.
+QTF_API void *qtf_qitemselection_new(void) { return new QItemSelection(); }
+
+// The rectangle of cells between two items (of one parent).
+QTF_API void *qtf_qitemselection_fromRange(int topLeft_r, int topLeft_c, long long topLeft_id, void *topLeft_m, int bottomRight_r, int bottomRight_c, long long bottomRight_id, void *bottomRight_m) {
+    return new QItemSelection(QtfIndexMaker::make(topLeft_r, topLeft_c, topLeft_id, as<QAbstractItemModel>(topLeft_m)), QtfIndexMaker::make(bottomRight_r, bottomRight_c, bottomRight_id, as<QAbstractItemModel>(bottomRight_m)));
+}
+
+// Add the rectangle of cells between two items (of one parent).
+QTF_API void qtf_qitemselection_select(void *self, int topLeft_r, int topLeft_c, long long topLeft_id, void *topLeft_m, int bottomRight_r, int bottomRight_c, long long bottomRight_id, void *bottomRight_m) {
+    as<QItemSelection>(self)->select(QtfIndexMaker::make(topLeft_r, topLeft_c, topLeft_id, as<QAbstractItemModel>(topLeft_m)), QtfIndexMaker::make(bottomRight_r, bottomRight_c, bottomRight_id, as<QAbstractItemModel>(bottomRight_m)));
+}
+
+// Combine with another selection: QItemSelectionModel_Select, _Deselect or _Toggle its items.
+QTF_API void qtf_qitemselection_merge(void *self, void *other, int command) {
+    as<QItemSelection>(self)->merge(*as<QItemSelection>(other), QItemSelectionModel::SelectionFlags(command));
+}
+
+// True if the item is in the selection.
+QTF_API int qtf_qitemselection_contains(void *self, int index_r, int index_c, long long index_id, void *index_m) {
+    return qtf_bool(as<QItemSelection>(self)->contains(QtfIndexMaker::make(index_r, index_c, index_id, as<QAbstractItemModel>(index_m))));
+}
+
+// The number of rectangles.
+QTF_API int qtf_qitemselection_count(void *self) { return int(as<QItemSelection>(self)->size()); }
+
+// True if nothing is in the selection.
+QTF_API int qtf_qitemselection_isEmpty(void *self) { return qtf_bool(as<QItemSelection>(self)->isEmpty()); }
+
+// Remove everything.
+QTF_API void qtf_qitemselection_clear(void *self) { as<QItemSelection>(self)->clear(); }
+
+// All items in the selection.
+QTF_API void *qtf_qitemselection_indexes(void *self, int *len) {
+    return qtf_indexes_to_c(as<QItemSelection>(self)->indexes(), len);
+}
+
+// ---------------------------------------------------------------------------
+// QItemSelectionModel
+
+// A selection of items of `model` (views make their own).
+QTF_API void *qtf_qitemselectionmodel_new(void *model, void *parent) {
+    return new QItemSelectionModel(as<QAbstractItemModel>(model), as<QObject>(parent));
+}
+
+// Select (deselect, toggle) many items at once.
+QTF_API void qtf_qitemselectionmodel_selectItems(void *self, void *selection, int command) {
+    as<QItemSelectionModel>(self)->select(*as<QItemSelection>(selection), QItemSelectionModel::SelectionFlags(command));
+}
+
+// Select (deselect, toggle) one item (with QItemSelectionModel_Rows: its row).
+QTF_API void qtf_qitemselectionmodel_selectIndex(void *self, int index_r, int index_c, long long index_id, void *index_m, int command) {
+    as<QItemSelectionModel>(self)->select(QtfIndexMaker::make(index_r, index_c, index_id, as<QAbstractItemModel>(index_m)), QItemSelectionModel::SelectionFlags(command));
+}
+
+// Make an item current, and change the selection with it (QItemSelectionModel_NoUpdate: leave the selection alone).
+QTF_API void qtf_qitemselectionmodel_setCurrentIndex(void *self, int index_r, int index_c, long long index_id, void *index_m, int command) {
+    as<QItemSelectionModel>(self)->setCurrentIndex(QtfIndexMaker::make(index_r, index_c, index_id, as<QAbstractItemModel>(index_m)), QItemSelectionModel::SelectionFlags(command));
+}
+
+// The current item (not valid if none).
+QTF_API void qtf_qitemselectionmodel_currentIndex(void *self, int *res_r, int *res_c, long long *res_id, qtf_handle *res_m) {
+    const auto v_ = as<QItemSelectionModel>(self)->currentIndex();
+    *res_r = v_.row();
+    *res_c = v_.column();
+    *res_id = static_cast<long long>(v_.internalId());
+    *res_m = qtf_index_model(v_);
+}
+
+// Deselect everything (the current item stays).
+QTF_API void qtf_qitemselectionmodel_clearSelection(void *self) {
+    as<QItemSelectionModel>(self)->clearSelection();
+}
+
+// Deselect everything, and leave no current item.
+QTF_API void qtf_qitemselectionmodel_clearAll(void *self) { as<QItemSelectionModel>(self)->clear(); }
+
+// True if something is selected.
+QTF_API int qtf_qitemselectionmodel_hasSelection(void *self) {
+    return qtf_bool(as<QItemSelectionModel>(self)->hasSelection());
+}
+
+// True if the item is selected.
+QTF_API int qtf_qitemselectionmodel_isSelected(void *self, int index_r, int index_c, long long index_id, void *index_m) {
+    return qtf_bool(as<QItemSelectionModel>(self)->isSelected(QtfIndexMaker::make(index_r, index_c, index_id, as<QAbstractItemModel>(index_m))));
+}
+
+// True if all (selectable) items of a row are selected.
+QTF_API int qtf_qitemselectionmodel_isRowSelected(void *self, int row, int parent_r, int parent_c, long long parent_id, void *parent_m) {
+    return qtf_bool(as<QItemSelectionModel>(self)->isRowSelected(row, QtfIndexMaker::make(parent_r, parent_c, parent_id, as<QAbstractItemModel>(parent_m))));
+}
+
+// The selection (a copy: delete it when done).
+QTF_API void *qtf_qitemselectionmodel_selection(void *self) {
+    return new QItemSelection(as<QItemSelectionModel>(self)->selection());
+}
+
+// All selected items.
+QTF_API void *qtf_qitemselectionmodel_selectedIndexes(void *self, int *len) {
+    return qtf_indexes_to_c(as<QItemSelectionModel>(self)->selectedIndexes(), len);
+}
+
+// The items in `column` of the rows that are selected entirely.
+QTF_API void *qtf_qitemselectionmodel_selectedRows(void *self, int column, int *len) {
+    return qtf_indexes_to_c(as<QItemSelectionModel>(self)->selectedRows(column), len);
+}
+
+// The model whose items are selected.
+QTF_API void *qtf_qitemselectionmodel_model(void *self) { return as<QItemSelectionModel>(self)->model(); }
 
 // ---------------------------------------------------------------------------
 // QtfModelRequest
@@ -3454,6 +3726,56 @@ QTF_API void *qtf_qtflistmodel_new(int rows, void *parent) {
 // Show `model` (the view does not take ownership). Not for the item widgets (QTableWidget, ...), which have their own model.
 QTF_API void qtf_qabstractitemview_setModel(void *self, void *model) {
     as<QAbstractItemView>(self)->setModel(as<QAbstractItemModel>(model));
+}
+
+// The model shown (also the item widgets' own: e.g. `m = table%model()`, then `m%index(row, column)`).
+QTF_API void *qtf_qabstractitemview_model(void *self) { return as<QAbstractItemView>(self)->model(); }
+
+// What is selected, e.g. to select many rows at once (a null handle if the view has no model).
+QTF_API void *qtf_qabstractitemview_selectionModel(void *self) {
+    return as<QAbstractItemView>(self)->selectionModel();
+}
+
+// Select everything (as the selection mode allows).
+QTF_API void qtf_qabstractitemview_selectAll(void *self) { as<QAbstractItemView>(self)->selectAll(); }
+
+// The current item (not valid if none).
+QTF_API void qtf_qabstractitemview_currentIndex(void *self, int *res_r, int *res_c, long long *res_id, qtf_handle *res_m) {
+    const auto v_ = as<QAbstractItemView>(self)->currentIndex();
+    *res_r = v_.row();
+    *res_c = v_.column();
+    *res_id = static_cast<long long>(v_.internalId());
+    *res_m = qtf_index_model(v_);
+}
+
+// Make an item current (selecting it, as the selection mode says).
+QTF_API void qtf_qabstractitemview_setCurrentIndex(void *self, int index_r, int index_c, long long index_id, void *index_m) {
+    as<QAbstractItemView>(self)->setCurrentIndex(QtfIndexMaker::make(index_r, index_c, index_id, as<QAbstractItemModel>(index_m)));
+}
+
+// The widget shown in an item's place (`setIndexWidget`, or a persistent editor; a null handle if none).
+QTF_API void *qtf_qabstractitemview_indexWidget(void *self, int index_r, int index_c, long long index_id, void *index_m) {
+    return as<QAbstractItemView>(self)->indexWidget(QtfIndexMaker::make(index_r, index_c, index_id, as<QAbstractItemModel>(index_m)));
+}
+
+// Show `widget` in an item's place (the view takes ownership; no argument: remove it).
+QTF_API void qtf_qabstractitemview_setIndexWidget(void *self, int index_r, int index_c, long long index_id, void *index_m, void *widget) {
+    as<QAbstractItemView>(self)->setIndexWidget(QtfIndexMaker::make(index_r, index_c, index_id, as<QAbstractItemModel>(index_m)), as<QWidget>(widget));
+}
+
+// Open an editor on an item that stays open until `closePersistentEditor`.
+QTF_API void qtf_qabstractitemview_openPersistentEditorAt(void *self, int index_r, int index_c, long long index_id, void *index_m) {
+    as<QAbstractItemView>(self)->openPersistentEditor(QtfIndexMaker::make(index_r, index_c, index_id, as<QAbstractItemModel>(index_m)));
+}
+
+// Close an item's persistent editor.
+QTF_API void qtf_qabstractitemview_closePersistentEditorAt(void *self, int index_r, int index_c, long long index_id, void *index_m) {
+    as<QAbstractItemView>(self)->closePersistentEditor(QtfIndexMaker::make(index_r, index_c, index_id, as<QAbstractItemModel>(index_m)));
+}
+
+// True if an item has a persistent editor.
+QTF_API int qtf_qabstractitemview_isPersistentEditorOpenAt(void *self, int index_r, int index_c, long long index_id, void *index_m) {
+    return qtf_bool(as<QAbstractItemView>(self)->isPersistentEditorOpen(QtfIndexMaker::make(index_r, index_c, index_id, as<QAbstractItemModel>(index_m))));
 }
 
 // Edit every cell with `delegate`.
@@ -3931,6 +4253,15 @@ QTF_API void qtf_qtreeview_collapseNode(void *self, int node) {
 // True if the node is expanded.
 QTF_API int qtf_qtreeview_isNodeExpanded(void *self, int node) {
     return qtf_bool(as<QTreeView>(self)->isExpanded(qtf_node_index(as<QTreeView>(self), node)));
+}
+
+// The item of a QtfTreeModel's node in this view (through any proxy; not valid if it is not shown), e.g. for a QItemSelection.
+QTF_API void qtf_qtreeview_nodeIndex(void *self, int node, int *res_r, int *res_c, long long *res_id, qtf_handle *res_m) {
+    const auto v_ = qtf_node_index(as<QTreeView>(self), node);
+    *res_r = v_.row();
+    *res_c = v_.column();
+    *res_id = static_cast<long long>(v_.internalId());
+    *res_m = qtf_index_model(v_);
 }
 
 // Scroll so that the node is visible (expanding its parents).
@@ -4525,6 +4856,36 @@ QTF_API void qtf_qtablewidget_sortItems(void *self, int column, int order) {
     as<QTableWidget>(self)->sortItems(column, Qt::SortOrder(order));
 }
 
+// The widget shown in a cell (a null handle if none).
+QTF_API void *qtf_qtablewidget_cellWidget(void *self, int row, int column) {
+    return as<QTableWidget>(self)->cellWidget(row, column);
+}
+
+// Show a widget in a cell, e.g. a combo box or a progress bar (the table takes ownership).
+QTF_API void qtf_qtablewidget_setCellWidget(void *self, int row, int column, void *widget) {
+    as<QTableWidget>(self)->setCellWidget(row, column, as<QWidget>(widget));
+}
+
+// Remove (and delete) the widget of a cell.
+QTF_API void qtf_qtablewidget_removeCellWidget(void *self, int row, int column) {
+    as<QTableWidget>(self)->removeCellWidget(row, column);
+}
+
+// Open an editor on a cell that stays open until `closePersistentEditor`.
+QTF_API void qtf_qtablewidget_openPersistentEditorItem(void *self, void *item) {
+    as<QTableWidget>(self)->openPersistentEditor(as<QTableWidgetItem>(item));
+}
+
+// Close a cell's persistent editor.
+QTF_API void qtf_qtablewidget_closePersistentEditorItem(void *self, void *item) {
+    as<QTableWidget>(self)->closePersistentEditor(as<QTableWidgetItem>(item));
+}
+
+// True if a cell has a persistent editor.
+QTF_API int qtf_qtablewidget_isPersistentEditorOpenItem(void *self, void *item) {
+    return qtf_bool(as<QTableWidget>(self)->isPersistentEditorOpen(as<QTableWidgetItem>(item)));
+}
+
 // The first item (by row, then column) whose integer data (`item%setData`) is `value` (null if none).
 QTF_API void *qtf_qtablewidget_findData(void *self, int value) {
     return qtf_find_table_data(as<QTableWidget>(self), value);
@@ -4783,6 +5144,25 @@ QTF_API void qtf_qtreewidget_setCurrentItem(void *self, void *item) {
     as<QTreeWidget>(self)->setCurrentItem(as<QTreeWidgetItem>(item));
 }
 
+// The selected items (in no particular order).
+QTF_API void **qtf_qtreewidget_selectedItems(void *self, int *len) {
+    return qtf_objects_to_c(as<QTreeWidget>(self)->selectedItems(), len);
+}
+
+// The model index of an item, e.g. for a QItemSelection.
+QTF_API void qtf_qtreewidget_indexFromItem(void *self, void *item, int column, int *res_r, int *res_c, long long *res_id, qtf_handle *res_m) {
+    const auto v_ = as<QTreeWidget>(self)->indexFromItem(as<QTreeWidgetItem>(item), column);
+    *res_r = v_.row();
+    *res_c = v_.column();
+    *res_id = static_cast<long long>(v_.internalId());
+    *res_m = qtf_index_model(v_);
+}
+
+// The item of a model index (null if none).
+QTF_API void *qtf_qtreewidget_itemFromIndex(void *self, int index_r, int index_c, long long index_id, void *index_m) {
+    return as<QTreeWidget>(self)->itemFromIndex(QtfIndexMaker::make(index_r, index_c, index_id, as<QAbstractItemModel>(index_m)));
+}
+
 // Remove (and delete) all items.
 QTF_API void qtf_qtreewidget_clear(void *self) { as<QTreeWidget>(self)->clear(); }
 
@@ -4881,6 +5261,9 @@ QTF_API void qtf_qtextedit_setMarkdown(void *self, const char *markdown, int mar
 QTF_API char *qtf_qtextedit_toMarkdown(void *self, int *len) {
     return qtf_to_c(as<QTextEdit>(self)->toMarkdown(), len);
 }
+
+// The text document (owned by the editor), e.g. for its `setMarkdown` with QTextDocument_MarkdownNoHTML.
+QTF_API void *qtf_qtextedit_document(void *self) { return as<QTextEdit>(self)->document(); }
 
 // Append a paragraph.
 QTF_API void qtf_qtextedit_append(void *self, const char *text, int text_len) {
@@ -6830,6 +7213,7 @@ static const bool qtf_widgets_registered = [] {
     qtf_register_connector(QTF_SIG_QDOUBLESPINBOX_VALUECHANGED, [](void *s, const qtf_slot &ref) {
         return qtf_track(ref, QObject::connect(as<QDoubleSpinBox>(s), &QDoubleSpinBox::valueChanged, as<QDoubleSpinBox>(s), [ref](double v) { qtf_emit_double(ref, v); }));
     });
+    qtf_register_connector(QTF_SIG_QDOUBLESPINBOX_TEXTFROMVALUE, connect_spin_text);
     qtf_register_connector(QTF_SIG_QABSTRACTSLIDER_VALUECHANGED, [](void *s, const qtf_slot &ref) {
         return qtf_track(ref, QObject::connect(as<QAbstractSlider>(s), &QAbstractSlider::valueChanged, as<QAbstractSlider>(s), [ref](int v) { qtf_emit_int(ref, v); }));
     });
@@ -6868,6 +7252,12 @@ static const bool qtf_widgets_registered = [] {
     });
     qtf_register_connector(QTF_SIG_QDIALOG_FINISHED, [](void *s, const qtf_slot &ref) {
         return qtf_track(ref, QObject::connect(as<QDialog>(s), &QDialog::finished, as<QDialog>(s), [ref](int v) { qtf_emit_int(ref, v); }));
+    });
+    qtf_register_connector(QTF_SIG_QITEMSELECTIONMODEL_SELECTIONCHANGED, [](void *s, const qtf_slot &ref) {
+        return qtf_track(ref, QObject::connect(as<QItemSelectionModel>(s), &QItemSelectionModel::selectionChanged, as<QItemSelectionModel>(s), [ref](const QItemSelection &, const QItemSelection &) { qtf_emit(ref); }));
+    });
+    qtf_register_connector(QTF_SIG_QITEMSELECTIONMODEL_CURRENTCHANGED, [](void *s, const qtf_slot &ref) {
+        return qtf_track(ref, QObject::connect(as<QItemSelectionModel>(s), &QItemSelectionModel::currentChanged, as<QItemSelectionModel>(s), [ref](const QModelIndex &a, const QModelIndex &b) { qtf_emit_ints(ref, {a.row(), a.column(), b.row(), b.column()}); }));
     });
     qtf_register_connector(QTF_SIG_QTFTABLEMODEL_DATAREQUESTED, connect_model<0>);
     qtf_register_connector(QTF_SIG_QTFTABLEMODEL_DATAEDITED, connect_model<1>);
@@ -6967,6 +7357,9 @@ static const bool qtf_widgets_registered = [] {
     });
     qtf_register_connector(QTF_SIG_QTREEWIDGET_ITEMCOLLAPSED, [](void *s, const qtf_slot &ref) {
         return qtf_track(ref, QObject::connect(as<QTreeWidget>(s), &QTreeWidget::itemCollapsed, as<QTreeWidget>(s), [ref](QTreeWidgetItem *item) { qtf_emit_ptr(ref, item); }));
+    });
+    qtf_register_connector(QTF_SIG_QTREEWIDGET_ITEMSELECTIONCHANGED, [](void *s, const qtf_slot &ref) {
+        return qtf_track(ref, QObject::connect(as<QTreeWidget>(s), &QTreeWidget::itemSelectionChanged, as<QTreeWidget>(s), [ref]() { qtf_emit(ref); }));
     });
     qtf_register_connector(QTF_SIG_QTEXTEDIT_TEXTCHANGED, [](void *s, const qtf_slot &ref) {
         return qtf_track(ref, QObject::connect(as<QTextEdit>(s), &QTextEdit::textChanged, as<QTextEdit>(s), [ref]() { qtf_emit(ref); }));

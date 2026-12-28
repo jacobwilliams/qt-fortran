@@ -10,22 +10,21 @@ module qt_c_core_classes
     ! Signal ids: must match `enum qtf_signal` in src/shim/qtf_common.h.
     integer(c_int), parameter, public :: QTF_SIG_QTHREAD_STARTED = 4000
     integer(c_int), parameter, public :: QTF_SIG_QTHREAD_FINISHED = 4001
-    integer(c_int), parameter, public :: QTF_SIG_QPROCESS_STARTED = 4002
-    integer(c_int), parameter, public :: QTF_SIG_QPROCESS_FINISHED = 4003
-    integer(c_int), parameter, public :: QTF_SIG_QPROCESS_ERROROCCURRED = 4004
-    integer(c_int), parameter, public :: QTF_SIG_QPROCESS_STATECHANGED = 4005
-    integer(c_int), parameter, public :: QTF_SIG_QPROCESS_READYREADSTANDARDOUTPUT = 4006
-    integer(c_int), parameter, public :: QTF_SIG_QPROCESS_READYREADSTANDARDERROR = 4007
-    integer(c_int), parameter, public :: QTF_SIG_QPROCESS_READYREAD = 4008
+    integer(c_int), parameter, public :: QTF_SIG_QIODEVICE_READYREAD = 4002
+    integer(c_int), parameter, public :: QTF_SIG_QPROCESS_STARTED = 4003
+    integer(c_int), parameter, public :: QTF_SIG_QPROCESS_FINISHED = 4004
+    integer(c_int), parameter, public :: QTF_SIG_QPROCESS_ERROROCCURRED = 4005
+    integer(c_int), parameter, public :: QTF_SIG_QPROCESS_STATECHANGED = 4006
+    integer(c_int), parameter, public :: QTF_SIG_QPROCESS_READYREADSTANDARDOUTPUT = 4007
+    integer(c_int), parameter, public :: QTF_SIG_QPROCESS_READYREADSTANDARDERROR = 4008
     integer(c_int), parameter, public :: QTF_SIG_QFILESYSTEMWATCHER_FILECHANGED = 4009
     integer(c_int), parameter, public :: QTF_SIG_QFILESYSTEMWATCHER_DIRECTORYCHANGED = 4010
     integer(c_int), parameter, public :: QTF_SIG_QSOCKETNOTIFIER_ACTIVATED = 4011
     integer(c_int), parameter, public :: QTF_SIG_QWINEVENTNOTIFIER_ACTIVATED = 4012
     integer(c_int), parameter, public :: QTF_SIG_QNETWORKREPLY_FINISHED = 4013
-    integer(c_int), parameter, public :: QTF_SIG_QNETWORKREPLY_READYREAD = 4014
-    integer(c_int), parameter, public :: QTF_SIG_QNETWORKREPLY_ERROROCCURRED = 4015
-    integer(c_int), parameter, public :: QTF_SIG_QNETWORKREPLY_DOWNLOADPROGRESS = 4016
-    integer(c_int), parameter, public :: QTF_SIG_QNETWORKREPLY_UPLOADPROGRESS = 4017
+    integer(c_int), parameter, public :: QTF_SIG_QNETWORKREPLY_ERROROCCURRED = 4014
+    integer(c_int), parameter, public :: QTF_SIG_QNETWORKREPLY_DOWNLOADPROGRESS = 4015
+    integer(c_int), parameter, public :: QTF_SIG_QNETWORKREPLY_UPLOADPROGRESS = 4016
 
     interface
 
@@ -414,6 +413,504 @@ module qt_c_core_classes
             integer(c_int), value :: msecs
         end subroutine qtf_qthread_msleep
 
+        !> Release a byte array.
+        !>
+        !> C: `void qtf_qbytearray_delete(void *self)`
+        subroutine qtf_qbytearray_delete(self) bind(C, name='qtf_qbytearray_delete')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: self
+        end subroutine qtf_qbytearray_delete
+
+        !> An array holding a copy of the bytes of `data`.
+        !>
+        !> C: `void *qtf_qbytearray_new(const char *data, int data_len)`
+        function qtf_qbytearray_new(data, data_len) result(res) bind(C, name='qtf_qbytearray_new')
+            import :: c_char, c_int, c_ptr
+            implicit none
+            character(kind=c_char), dimension(*), intent(in) :: data
+            integer(c_int), value :: data_len
+            type(c_ptr) :: res
+        end function qtf_qbytearray_new
+
+        !> A byte array using the `size` bytes at address `data` in place (not copied; they must outlive it). Delete it when done; the memory itself stays yours.
+        !>
+        !> C: `void *qtf_qbytearray_fromRawData(void *data, long long size)`
+        function qtf_qbytearray_fromRawData(data, size) result(res) bind(C, name='qtf_qbytearray_fromRawData')
+            import :: c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: data
+            integer(c_long_long), value :: size
+            type(c_ptr) :: res
+        end function qtf_qbytearray_fromRawData
+
+        !> The address of the bytes (read only), for c_f_pointer.
+        !>
+        !> C: `void *qtf_qbytearray_constData(void *self)`
+        function qtf_qbytearray_constData(self) result(res) bind(C, name='qtf_qbytearray_constData')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            type(c_ptr) :: res
+        end function qtf_qbytearray_constData
+
+        !> The number of bytes.
+        !>
+        !> C: `long long qtf_qbytearray_size(void *self)`
+        function qtf_qbytearray_size(self) result(res) bind(C, name='qtf_qbytearray_size')
+            import :: c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_long_long) :: res
+        end function qtf_qbytearray_size
+
+        !> True if there are no bytes.
+        !>
+        !> C: `int qtf_qbytearray_isEmpty(void *self)`
+        function qtf_qbytearray_isEmpty(self) result(res) bind(C, name='qtf_qbytearray_isEmpty')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int) :: res
+        end function qtf_qbytearray_isEmpty
+
+        !> A copy of the bytes as a character string (as they are).
+        !>
+        !> C: `char *qtf_qbytearray_toString(void *self, int *len)`
+        function qtf_qbytearray_toString(self, len) result(res) bind(C, name='qtf_qbytearray_toString')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_qbytearray_toString
+
+        !> Open the device: QIODevice_ReadOnly, _WriteOnly (which empties a file) or _ReadWrite, optionally with _Append, _Truncate, _Text, ... (`ior`). False on an error (see errorString).
+        !>
+        !> C: `int qtf_qiodevice_openMode(void *self, int mode)`
+        function qtf_qiodevice_openMode(self, mode) result(res) bind(C, name='qtf_qiodevice_openMode')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: mode
+            integer(c_int) :: res
+        end function qtf_qiodevice_openMode
+
+        !> Close the device (writing what is buffered).
+        !>
+        !> C: `void qtf_qiodevice_close(void *self)`
+        subroutine qtf_qiodevice_close(self) bind(C, name='qtf_qiodevice_close')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: self
+        end subroutine qtf_qiodevice_close
+
+        !> True if the device is open.
+        !>
+        !> C: `int qtf_qiodevice_isOpen(void *self)`
+        function qtf_qiodevice_isOpen(self) result(res) bind(C, name='qtf_qiodevice_isOpen')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int) :: res
+        end function qtf_qiodevice_isOpen
+
+        !> True if open for reading.
+        !>
+        !> C: `int qtf_qiodevice_isReadable(void *self)`
+        function qtf_qiodevice_isReadable(self) result(res) bind(C, name='qtf_qiodevice_isReadable')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int) :: res
+        end function qtf_qiodevice_isReadable
+
+        !> True if open for writing.
+        !>
+        !> C: `int qtf_qiodevice_isWritable(void *self)`
+        function qtf_qiodevice_isWritable(self) result(res) bind(C, name='qtf_qiodevice_isWritable')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int) :: res
+        end function qtf_qiodevice_isWritable
+
+        !> True for a stream (a pipe, a network reply): it has no size or position, and data can be read only once.
+        !>
+        !> C: `int qtf_qiodevice_isSequential(void *self)`
+        function qtf_qiodevice_isSequential(self) result(res) bind(C, name='qtf_qiodevice_isSequential')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int) :: res
+        end function qtf_qiodevice_isSequential
+
+        !> True if there is nothing more to read now (more may still arrive on a sequential device).
+        !>
+        !> C: `int qtf_qiodevice_atEnd(void *self)`
+        function qtf_qiodevice_atEnd(self) result(res) bind(C, name='qtf_qiodevice_atEnd')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int) :: res
+        end function qtf_qiodevice_atEnd
+
+        !> The size in bytes (sequential devices: the bytes waiting).
+        !>
+        !> C: `long long qtf_qiodevice_size(void *self)`
+        function qtf_qiodevice_size(self) result(res) bind(C, name='qtf_qiodevice_size')
+            import :: c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_long_long) :: res
+        end function qtf_qiodevice_size
+
+        !> The position (0-based, in bytes) of the next read or write.
+        !>
+        !> C: `long long qtf_qiodevice_pos(void *self)`
+        function qtf_qiodevice_pos(self) result(res) bind(C, name='qtf_qiodevice_pos')
+            import :: c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_long_long) :: res
+        end function qtf_qiodevice_pos
+
+        !> Go to byte `pos` (0-based); false if that is not possible.
+        !>
+        !> C: `int qtf_qiodevice_seek(void *self, long long pos)`
+        function qtf_qiodevice_seek(self, pos) result(res) bind(C, name='qtf_qiodevice_seek')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_long_long), value :: pos
+            integer(c_int) :: res
+        end function qtf_qiodevice_seek
+
+        !> The number of bytes waiting to be read.
+        !>
+        !> C: `long long qtf_qiodevice_bytesAvailable(void *self)`
+        function qtf_qiodevice_bytesAvailable(self) result(res) bind(C, name='qtf_qiodevice_bytesAvailable')
+            import :: c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_long_long) :: res
+        end function qtf_qiodevice_bytesAvailable
+
+        !> The next bytes, at most `maxSize` ('' at the end, or on an error).
+        !>
+        !> C: `char *qtf_qiodevice_readBytes(void *self, long long maxSize, int *len)`
+        function qtf_qiodevice_readBytes(self, maxSize, len) result(res) bind(C, name='qtf_qiodevice_readBytes')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_long_long), value :: maxSize
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_qiodevice_readBytes
+
+        !> Read at most `maxSize` bytes into the memory at `data` (which must have room for them); returns the number read (0: none left, -1: an error, or the end of a sequential device).
+        !>
+        !> C: `long long qtf_qiodevice_readPointer(void *self, void *data, long long maxSize)`
+        function qtf_qiodevice_readPointer(self, data, maxSize) result(res) bind(C, name='qtf_qiodevice_readPointer')
+            import :: c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            type(c_ptr), value :: data
+            integer(c_long_long), value :: maxSize
+            integer(c_long_long) :: res
+        end function qtf_qiodevice_readPointer
+
+        !> As `read(maxSize)`, but the bytes stay to be read again (e.g. to recognize a file format).
+        !>
+        !> C: `char *qtf_qiodevice_peek(void *self, long long maxSize, int *len)`
+        function qtf_qiodevice_peek(self, maxSize, len) result(res) bind(C, name='qtf_qiodevice_peek')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_long_long), value :: maxSize
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_qiodevice_peek
+
+        !> All bytes that can be read now, as they are.
+        !>
+        !> C: `char *qtf_qiodevice_readAll(void *self, int *len)`
+        function qtf_qiodevice_readAll(self, len) result(res) bind(C, name='qtf_qiodevice_readAll')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_qiodevice_readAll
+
+        !> True if a complete line can be read.
+        !>
+        !> C: `int qtf_qiodevice_canReadLine(void *self)`
+        function qtf_qiodevice_canReadLine(self) result(res) bind(C, name='qtf_qiodevice_canReadLine')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int) :: res
+        end function qtf_qiodevice_canReadLine
+
+        !> The next line, without its line break (at the end, what is left). For a QProcess, check `canReadLine()` first.
+        !>
+        !> C: `char *qtf_qiodevice_readLine(void *self, int *len)`
+        function qtf_qiodevice_readLine(self, len) result(res) bind(C, name='qtf_qiodevice_readLine')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_qiodevice_readLine
+
+        !> Write the bytes of `data` as they are; returns the number written (or queued, for a QProcess), or -1 on an error.
+        !>
+        !> C: `long long qtf_qiodevice_writeBytes(void *self, const char *data, int data_len)`
+        function qtf_qiodevice_writeBytes(self, data, data_len) result(res) bind(C, name='qtf_qiodevice_writeBytes')
+            import :: c_char, c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            character(kind=c_char), dimension(*), intent(in) :: data
+            integer(c_int), value :: data_len
+            integer(c_long_long) :: res
+        end function qtf_qiodevice_writeBytes
+
+        !> Write only the first `size` bytes of `data` (all of them if negative).
+        !>
+        !> C: `long long qtf_qiodevice_writeCount(void *self, const char *data, int data_len, long long size)`
+        function qtf_qiodevice_writeCount(self, data, data_len, size) &
+                result(res) bind(C, name='qtf_qiodevice_writeCount')
+            import :: c_char, c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            character(kind=c_char), dimension(*), intent(in) :: data
+            integer(c_int), value :: data_len
+            integer(c_long_long), value :: size
+            integer(c_long_long) :: res
+        end function qtf_qiodevice_writeCount
+
+        !> Write the `size` bytes at address `data`, e.g. `c_loc(values)` of a Fortran array.
+        !>
+        !> C: `long long qtf_qiodevice_writePointer(void *self, void *data, long long size)`
+        function qtf_qiodevice_writePointer(self, data, size) result(res) bind(C, name='qtf_qiodevice_writePointer')
+            import :: c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            type(c_ptr), value :: data
+            integer(c_long_long), value :: size
+            integer(c_long_long) :: res
+        end function qtf_qiodevice_writePointer
+
+        !> Write a byte array.
+        !>
+        !> C: `long long qtf_qiodevice_writeByteArray(void *self, void *data)`
+        function qtf_qiodevice_writeByteArray(self, data) result(res) bind(C, name='qtf_qiodevice_writeByteArray')
+            import :: c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            type(c_ptr), value :: data
+            integer(c_long_long) :: res
+        end function qtf_qiodevice_writeByteArray
+
+        !> Write an array of doubles as raw bytes (native byte order); returns the number of bytes written, or -1.
+        !>
+        !> C: `long long qtf_qiodevice_writeDoubles(void *self, const double *values, int n)`
+        function qtf_qiodevice_writeDoubles(self, values, n) result(res) bind(C, name='qtf_qiodevice_writeDoubles')
+            import :: c_double, c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            real(c_double), dimension(*), intent(in) :: values
+            integer(c_int), value :: n
+            integer(c_long_long) :: res
+        end function qtf_qiodevice_writeDoubles
+
+        !> Write an array of (32-bit) integers as raw bytes (native byte order); returns the number of bytes written, or -1.
+        !>
+        !> C: `long long qtf_qiodevice_writeInts(void *self, const int *values, int n)`
+        function qtf_qiodevice_writeInts(self, values, n) result(res) bind(C, name='qtf_qiodevice_writeInts')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), dimension(*), intent(in) :: values
+            integer(c_int), value :: n
+            integer(c_long_long) :: res
+        end function qtf_qiodevice_writeInts
+
+        !> The last error, as text.
+        !>
+        !> C: `char *qtf_qiodevice_errorString(void *self, int *len)`
+        function qtf_qiodevice_errorString(self, len) result(res) bind(C, name='qtf_qiodevice_errorString')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_qiodevice_errorString
+
+        !> The file `fileName` (not opened yet, and it need not exist).
+        !>
+        !> C: `void *qtf_qfile_new(const char *fileName, int fileName_len, void *parent)`
+        function qtf_qfile_new(fileName, fileName_len, parent) result(res) bind(C, name='qtf_qfile_new')
+            import :: c_char, c_int, c_ptr
+            implicit none
+            character(kind=c_char), dimension(*), intent(in) :: fileName
+            integer(c_int), value :: fileName_len
+            type(c_ptr), value :: parent
+            type(c_ptr) :: res
+        end function qtf_qfile_new
+
+        !> Use the open file descriptor `fd` (e.g. a pipe or a pseudo-terminal; 0, 1, 2: standard input, output, error). `close` leaves it open (QFileDevice_DontCloseHandle, the default) or closes it (QFileDevice_AutoCloseHandle).
+        !>
+        !> C: `int qtf_qfile_openDescriptor(void *self, int fd, int mode, int handleFlags)`
+        function qtf_qfile_openDescriptor(self, fd, mode, handleFlags) &
+                result(res) bind(C, name='qtf_qfile_openDescriptor')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: fd
+            integer(c_int), value :: mode
+            integer(c_int), value :: handleFlags
+            integer(c_int) :: res
+        end function qtf_qfile_openDescriptor
+
+        !> The name of the file ('' for a file descriptor).
+        !>
+        !> C: `char *qtf_qfile_fileName(void *self, int *len)`
+        function qtf_qfile_fileName(self, len) result(res) bind(C, name='qtf_qfile_fileName')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_qfile_fileName
+
+        !> Change the file (before `open`).
+        !>
+        !> C: `void qtf_qfile_setFileName(void *self, const char *name, int name_len)`
+        subroutine qtf_qfile_setFileName(self, name, name_len) bind(C, name='qtf_qfile_setFileName')
+            import :: c_char, c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            character(kind=c_char), dimension(*), intent(in) :: name
+            integer(c_int), value :: name_len
+        end subroutine qtf_qfile_setFileName
+
+        !> True if the file exists.
+        !>
+        !> C: `int qtf_qfile_exists(void *self)`
+        function qtf_qfile_exists(self) result(res) bind(C, name='qtf_qfile_exists')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int) :: res
+        end function qtf_qfile_exists
+
+        !> Delete the file on disk (closing it first); false on an error.
+        !>
+        !> C: `int qtf_qfile_remove(void *self)`
+        function qtf_qfile_remove(self) result(res) bind(C, name='qtf_qfile_remove')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int) :: res
+        end function qtf_qfile_remove
+
+        !> Hand buffered writes to the system now; false on an error.
+        !>
+        !> C: `int qtf_qfile_flush(void *self)`
+        function qtf_qfile_flush(self) result(res) bind(C, name='qtf_qfile_flush')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int) :: res
+        end function qtf_qfile_flush
+
+        !> The file descriptor of the open file (-1 if not open).
+        !>
+        !> C: `int qtf_qfile_handle(void *self)`
+        function qtf_qfile_handle(self) result(res) bind(C, name='qtf_qfile_handle')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int) :: res
+        end function qtf_qfile_handle
+
+        !> An empty buffer.
+        !>
+        !> C: `void *qtf_qbuffer_new(void *parent)`
+        function qtf_qbuffer_new(parent) result(res) bind(C, name='qtf_qbuffer_new')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: parent
+            type(c_ptr) :: res
+        end function qtf_qbuffer_new
+
+        !> A buffer holding a copy of the bytes of `data` (not opened yet).
+        !>
+        !> C: `void *qtf_qbuffer_fromBytes(const char *data, int data_len, void *parent)`
+        function qtf_qbuffer_fromBytes(data, data_len, parent) result(res) bind(C, name='qtf_qbuffer_fromBytes')
+            import :: c_char, c_int, c_ptr
+            implicit none
+            character(kind=c_char), dimension(*), intent(in) :: data
+            integer(c_int), value :: data_len
+            type(c_ptr), value :: parent
+            type(c_ptr) :: res
+        end function qtf_qbuffer_fromBytes
+
+        !> A buffer holding a byte array's bytes: not copied until one of them is written to, so QByteArray_fromRawData lets a QBuffer read a Fortran array in place.
+        !>
+        !> C: `void *qtf_qbuffer_fromByteArray(void *data, void *parent)`
+        function qtf_qbuffer_fromByteArray(data, parent) result(res) bind(C, name='qtf_qbuffer_fromByteArray')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: data
+            type(c_ptr), value :: parent
+            type(c_ptr) :: res
+        end function qtf_qbuffer_fromByteArray
+
+        !> A copy of the bytes held.
+        !>
+        !> C: `char *qtf_qbuffer_data(void *self, int *len)`
+        function qtf_qbuffer_data(self, len) result(res) bind(C, name='qtf_qbuffer_data')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_qbuffer_data
+
+        !> Hold a copy of the bytes of `data` (the buffer must be closed).
+        !>
+        !> C: `void qtf_qbuffer_setDataBytes(void *self, const char *data, int data_len)`
+        subroutine qtf_qbuffer_setDataBytes(self, data, data_len) bind(C, name='qtf_qbuffer_setDataBytes')
+            import :: c_char, c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            character(kind=c_char), dimension(*), intent(in) :: data
+            integer(c_int), value :: data_len
+        end subroutine qtf_qbuffer_setDataBytes
+
+        !> Hold a byte array's bytes (not copied until one of them is written to).
+        !>
+        !> C: `void qtf_qbuffer_setDataByteArray(void *self, void *data)`
+        subroutine qtf_qbuffer_setDataByteArray(self, data) bind(C, name='qtf_qbuffer_setDataByteArray')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            type(c_ptr), value :: data
+        end subroutine qtf_qbuffer_setDataByteArray
+
+        !> The bytes held as a byte array, without copying them (delete it when done).
+        !>
+        !> C: `void *qtf_qbuffer_buffer(void *self)`
+        function qtf_qbuffer_buffer(self) result(res) bind(C, name='qtf_qbuffer_buffer')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            type(c_ptr) :: res
+        end function qtf_qbuffer_buffer
+
         !> Release an environment.
         !>
         !> C: `void qtf_qprocessenvironment_delete(void *self)`
@@ -535,52 +1032,6 @@ module qt_c_core_classes
             type(c_ptr), value :: self
             type(c_ptr) :: res
         end function qtf_qprocessenvironment_copy
-
-        !> All standard output read so far, as bytes.
-        !>
-        !> C: `char *qtf_qprocess_readAllStandardOutput(void *self, int *len)`
-        function qtf_qprocess_readAllStandardOutput(self, len) &
-                result(res) bind(C, name='qtf_qprocess_readAllStandardOutput')
-            import :: c_int, c_ptr
-            implicit none
-            type(c_ptr), value :: self
-            integer(c_int), intent(out) :: len
-            type(c_ptr) :: res
-        end function qtf_qprocess_readAllStandardOutput
-
-        !> All standard error output read so far, as bytes.
-        !>
-        !> C: `char *qtf_qprocess_readAllStandardError(void *self, int *len)`
-        function qtf_qprocess_readAllStandardError(self, len) &
-                result(res) bind(C, name='qtf_qprocess_readAllStandardError')
-            import :: c_int, c_ptr
-            implicit none
-            type(c_ptr), value :: self
-            integer(c_int), intent(out) :: len
-            type(c_ptr) :: res
-        end function qtf_qprocess_readAllStandardError
-
-        !> Everything available in the current read channel, as bytes.
-        !>
-        !> C: `char *qtf_qprocess_readAll(void *self, int *len)`
-        function qtf_qprocess_readAll(self, len) result(res) bind(C, name='qtf_qprocess_readAll')
-            import :: c_int, c_ptr
-            implicit none
-            type(c_ptr), value :: self
-            integer(c_int), intent(out) :: len
-            type(c_ptr) :: res
-        end function qtf_qprocess_readAll
-
-        !> One line from the current read channel, without its line break ("\n" or "\r\n").
-        !>
-        !> C: `char *qtf_qprocess_readLine(void *self, int *len)`
-        function qtf_qprocess_readLine(self, len) result(res) bind(C, name='qtf_qprocess_readLine')
-            import :: c_int, c_ptr
-            implicit none
-            type(c_ptr), value :: self
-            integer(c_int), intent(out) :: len
-            type(c_ptr) :: res
-        end function qtf_qprocess_readLine
 
         !> A process object (nothing runs until `start`).
         !>
@@ -766,17 +1217,29 @@ module qt_c_core_classes
             type(c_ptr), value :: self
         end subroutine qtf_qprocess_close
 
-        !> Send `data` (bytes, as they are) to the program's standard input; returns the number of bytes queued, or -1 on error. Add a newline for line-oriented programs.
+        !> The standard output received since the last read (bytes, as the program wrote them).
         !>
-        !> C: `int qtf_qprocess_write(void *self, const char *data, int data_len)`
-        function qtf_qprocess_write(self, data, data_len) result(res) bind(C, name='qtf_qprocess_write')
-            import :: c_char, c_int, c_ptr
+        !> C: `char *qtf_qprocess_readAllStandardOutput(void *self, int *len)`
+        function qtf_qprocess_readAllStandardOutput(self, len) &
+                result(res) bind(C, name='qtf_qprocess_readAllStandardOutput')
+            import :: c_int, c_ptr
             implicit none
             type(c_ptr), value :: self
-            character(kind=c_char), dimension(*), intent(in) :: data
-            integer(c_int), value :: data_len
-            integer(c_int) :: res
-        end function qtf_qprocess_write
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_qprocess_readAllStandardOutput
+
+        !> The standard error output received since the last read.
+        !>
+        !> C: `char *qtf_qprocess_readAllStandardError(void *self, int *len)`
+        function qtf_qprocess_readAllStandardError(self, len) &
+                result(res) bind(C, name='qtf_qprocess_readAllStandardError')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_qprocess_readAllStandardError
 
         !> Close the program's standard input (once queued data is written), so it sees the end of its input.
         !>
@@ -786,26 +1249,6 @@ module qt_c_core_classes
             implicit none
             type(c_ptr), value :: self
         end subroutine qtf_qprocess_closeWriteChannel
-
-        !> True if a complete line can be read from the current read channel.
-        !>
-        !> C: `int qtf_qprocess_canReadLine(void *self)`
-        function qtf_qprocess_canReadLine(self) result(res) bind(C, name='qtf_qprocess_canReadLine')
-            import :: c_int, c_ptr
-            implicit none
-            type(c_ptr), value :: self
-            integer(c_int) :: res
-        end function qtf_qprocess_canReadLine
-
-        !> The number of bytes waiting in the current read channel.
-        !>
-        !> C: `int qtf_qprocess_bytesAvailable(void *self)`
-        function qtf_qprocess_bytesAvailable(self) result(res) bind(C, name='qtf_qprocess_bytesAvailable')
-            import :: c_int, c_ptr
-            implicit none
-            type(c_ptr), value :: self
-            integer(c_int) :: res
-        end function qtf_qprocess_bytesAvailable
 
         !> The channel `readAll`, `readLine` and `readyRead` use: QProcess_StandardOutput (default) or QProcess_StandardError.
         !>
@@ -928,6 +1371,28 @@ module qt_c_core_classes
             type(c_ptr) :: res
         end function qtf_qprocess_processEnvironment
 
+        !> How the program is started on Unix: QProcess_UnixProcessFlag_* combined with `ior`, e.g. _CreateNewSession (Qt 6.7 or later; a session of its own, detached from the terminal) or _CloseFileDescriptors (all from `lowestFileDescriptorToClose` on, at least 3). Set it before `start`. Does nothing on Windows, or with Qt before 6.6.
+        !>
+        !> C: `void qtf_qprocess_setUnixProcessParameters(void *self, int flags, int lowestFileDescriptorToClose)`
+        subroutine qtf_qprocess_setUnixProcessParameters(self, flags, lowestFileDescriptorToClose) &
+                bind(C, name='qtf_qprocess_setUnixProcessParameters')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: flags
+            integer(c_int), value :: lowestFileDescriptorToClose
+        end subroutine qtf_qprocess_setUnixProcessParameters
+
+        !> The flags set with `setUnixProcessParameters` (0 on Windows).
+        !>
+        !> C: `int qtf_qprocess_unixProcessFlags(void *self)`
+        function qtf_qprocess_unixProcessFlags(self) result(res) bind(C, name='qtf_qprocess_unixProcessFlags')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int) :: res
+        end function qtf_qprocess_unixProcessFlags
+
         !> QProcess_NotRunning, QProcess_Starting or QProcess_Running.
         !>
         !> C: `int qtf_qprocess_state(void *self)`
@@ -967,17 +1432,6 @@ module qt_c_core_classes
             type(c_ptr), value :: self
             integer(c_int) :: res
         end function qtf_qprocess_error
-
-        !> A description of the last error.
-        !>
-        !> C: `char *qtf_qprocess_errorString(void *self, int *len)`
-        function qtf_qprocess_errorString(self, len) result(res) bind(C, name='qtf_qprocess_errorString')
-            import :: c_int, c_ptr
-            implicit none
-            type(c_ptr), value :: self
-            integer(c_int), intent(out) :: len
-            type(c_ptr) :: res
-        end function qtf_qprocess_errorString
 
         !> The program's process id (0 if it is not running).
         !>
@@ -1347,53 +1801,15 @@ module qt_c_core_classes
             type(c_ptr) :: res
         end function qtf_qsavefile_new
 
-        !> Open for writing (QIODevice_WriteOnly; add QIODevice_Text for platform line endings); false on error (see errorString).
+        !> Open for writing; false on error (see errorString). `open(ior(QIODevice_WriteOnly, QIODevice_Text))` writes platform line endings.
         !>
-        !> C: `int qtf_qsavefile_open(void *self, int mode)`
-        function qtf_qsavefile_open(self, mode) result(res) bind(C, name='qtf_qsavefile_open')
+        !> C: `int qtf_qsavefile_openDefault(void *self)`
+        function qtf_qsavefile_openDefault(self) result(res) bind(C, name='qtf_qsavefile_openDefault')
             import :: c_int, c_ptr
             implicit none
             type(c_ptr), value :: self
-            integer(c_int), value :: mode
             integer(c_int) :: res
-        end function qtf_qsavefile_open
-
-        !> Write the bytes of `data` as they are (binary safe), or only its first `size` bytes; returns the number written, or -1 on error.
-        !>
-        !> C: `long long qtf_qsavefile_write(void *self, const char *data, int data_len, int size)`
-        function qtf_qsavefile_write(self, data, data_len, size) result(res) bind(C, name='qtf_qsavefile_write')
-            import :: c_char, c_int, c_long_long, c_ptr
-            implicit none
-            type(c_ptr), value :: self
-            character(kind=c_char), dimension(*), intent(in) :: data
-            integer(c_int), value :: data_len
-            integer(c_int), value :: size
-            integer(c_long_long) :: res
-        end function qtf_qsavefile_write
-
-        !> Write an array of doubles as raw bytes (native byte order); returns the number of bytes written, or -1.
-        !>
-        !> C: `long long qtf_qsavefile_writeDoubles(void *self, const double *values, int n)`
-        function qtf_qsavefile_writeDoubles(self, values, n) result(res) bind(C, name='qtf_qsavefile_writeDoubles')
-            import :: c_double, c_int, c_long_long, c_ptr
-            implicit none
-            type(c_ptr), value :: self
-            real(c_double), dimension(*), intent(in) :: values
-            integer(c_int), value :: n
-            integer(c_long_long) :: res
-        end function qtf_qsavefile_writeDoubles
-
-        !> Write an array of (32-bit) integers as raw bytes (native byte order); returns the number of bytes written, or -1.
-        !>
-        !> C: `long long qtf_qsavefile_writeInts(void *self, const int *values, int n)`
-        function qtf_qsavefile_writeInts(self, values, n) result(res) bind(C, name='qtf_qsavefile_writeInts')
-            import :: c_int, c_long_long, c_ptr
-            implicit none
-            type(c_ptr), value :: self
-            integer(c_int), dimension(*), intent(in) :: values
-            integer(c_int), value :: n
-            integer(c_long_long) :: res
-        end function qtf_qsavefile_writeInts
+        end function qtf_qsavefile_openDefault
 
         !> Close the file and replace the target with it; false if any write failed (the target is unchanged).
         !>
@@ -1436,27 +1852,6 @@ module qt_c_core_classes
             integer(c_int), value :: name_len
         end subroutine qtf_qsavefile_setFileName
 
-        !> True between `open` and `commit`.
-        !>
-        !> C: `int qtf_qsavefile_isOpen(void *self)`
-        function qtf_qsavefile_isOpen(self) result(res) bind(C, name='qtf_qsavefile_isOpen')
-            import :: c_int, c_ptr
-            implicit none
-            type(c_ptr), value :: self
-            integer(c_int) :: res
-        end function qtf_qsavefile_isOpen
-
-        !> The last error, as text.
-        !>
-        !> C: `char *qtf_qsavefile_errorString(void *self, int *len)`
-        function qtf_qsavefile_errorString(self, len) result(res) bind(C, name='qtf_qsavefile_errorString')
-            import :: c_int, c_ptr
-            implicit none
-            type(c_ptr), value :: self
-            integer(c_int), intent(out) :: len
-            type(c_ptr) :: res
-        end function qtf_qsavefile_errorString
-
         !> Write in place when a temporary file cannot be created in the directory (not atomic; default off).
         !>
         !> C: `void qtf_qsavefile_setDirectWriteFallback(void *self, int enabled)`
@@ -1476,6 +1871,31 @@ module qt_c_core_classes
             implicit none
             type(c_ptr), value :: self
         end subroutine qtf_qjsonvalue_delete
+
+        !> Parse JSON text holding any value; `error` and `offset` say what failed and where (offset -1: nothing).
+        !>
+        !> C: `void *qtf_qjsonvalue_fromJson(const char *text, int text_len, int *error, int *offset)`
+        function qtf_qjsonvalue_fromJson(text, text_len, error, offset) &
+                result(res) bind(C, name='qtf_qjsonvalue_fromJson')
+            import :: c_char, c_int, c_ptr
+            implicit none
+            character(kind=c_char), dimension(*), intent(in) :: text
+            integer(c_int), value :: text_len
+            integer(c_int), intent(out) :: error
+            integer(c_int), intent(out) :: offset
+            type(c_ptr) :: res
+        end function qtf_qjsonvalue_fromJson
+
+        !> The message for a QJsonParseError code.
+        !>
+        !> C: `char *qtf_json_errorString(int error, int *len)`
+        function qtf_json_errorString(error, len) result(res) bind(C, name='qtf_json_errorString')
+            import :: c_int, c_ptr
+            implicit none
+            integer(c_int), value :: error
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_json_errorString
 
         !> A JSON null.
         !>
@@ -2533,17 +2953,6 @@ module qt_c_core_classes
             integer(c_int), value :: follow
         end subroutine qtf_qnetworkrequest_setFollowRedirects
 
-        !> The body received so far (bytes, as they came).
-        !>
-        !> C: `char *qtf_qnetworkreply_readAll(void *self, int *len)`
-        function qtf_qnetworkreply_readAll(self, len) result(res) bind(C, name='qtf_qnetworkreply_readAll')
-            import :: c_int, c_ptr
-            implicit none
-            type(c_ptr), value :: self
-            integer(c_int), intent(out) :: len
-            type(c_ptr) :: res
-        end function qtf_qnetworkreply_readAll
-
         !> Run the event loop until the reply finishes (slots keep running) or `msecs` pass (< 0: no limit); true if finished.
         !>
         !> C: `int qtf_qnetworkreply_waitForFinished(void *self, int msecs)`
@@ -2585,17 +2994,6 @@ module qt_c_core_classes
             type(c_ptr), value :: self
             integer(c_int) :: res
         end function qtf_qnetworkreply_error
-
-        !> The error, as text.
-        !>
-        !> C: `char *qtf_qnetworkreply_errorString(void *self, int *len)`
-        function qtf_qnetworkreply_errorString(self, len) result(res) bind(C, name='qtf_qnetworkreply_errorString')
-            import :: c_int, c_ptr
-            implicit none
-            type(c_ptr), value :: self
-            integer(c_int), intent(out) :: len
-            type(c_ptr) :: res
-        end function qtf_qnetworkreply_errorString
 
         !> Stop now (error QNetworkReply_OperationCanceledError).
         !>
@@ -2687,16 +3085,6 @@ module qt_c_core_classes
             integer(c_int), intent(out) :: len
             type(c_ptr) :: res
         end function qtf_qnetworkreply_contentType
-
-        !> Bytes received and not yet read.
-        !>
-        !> C: `long long qtf_qnetworkreply_bytesAvailable(void *self)`
-        function qtf_qnetworkreply_bytesAvailable(self) result(res) bind(C, name='qtf_qnetworkreply_bytesAvailable')
-            import :: c_long_long, c_ptr
-            implicit none
-            type(c_ptr), value :: self
-            integer(c_long_long) :: res
-        end function qtf_qnetworkreply_bytesAvailable
 
         !> A network access manager.
         !>
@@ -2797,6 +3185,126 @@ module qt_c_core_classes
             type(c_ptr), value :: self
             integer(c_int), value :: msecs
         end subroutine qtf_qnetworkaccessmanager_setTransferTimeout
+
+        !> Release a locale.
+        !>
+        !> C: `void qtf_qlocale_delete(void *self)`
+        subroutine qtf_qlocale_delete(self) bind(C, name='qtf_qlocale_delete')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: self
+        end subroutine qtf_qlocale_delete
+
+        !> The application's default locale.
+        !>
+        !> C: `void *qtf_qlocale_new(void)`
+        function qtf_qlocale_new() result(res) bind(C, name='qtf_qlocale_new')
+            import :: c_ptr
+            implicit none
+            type(c_ptr) :: res
+        end function qtf_qlocale_new
+
+        !> The locale `name`, e.g. 'en_US' or 'de_DE' (the C locale if it is unknown).
+        !>
+        !> C: `void *qtf_qlocale_fromName(const char *name, int name_len)`
+        function qtf_qlocale_fromName(name, name_len) result(res) bind(C, name='qtf_qlocale_fromName')
+            import :: c_char, c_int, c_ptr
+            implicit none
+            character(kind=c_char), dimension(*), intent(in) :: name
+            integer(c_int), value :: name_len
+            type(c_ptr) :: res
+        end function qtf_qlocale_fromName
+
+        !> The C locale (English, '.' as the decimal point, no digit grouping); delete it when done.
+        !>
+        !> C: `void *qtf_qlocale_c(void)`
+        function qtf_qlocale_c() result(res) bind(C, name='qtf_qlocale_c')
+            import :: c_ptr
+            implicit none
+            type(c_ptr) :: res
+        end function qtf_qlocale_c
+
+        !> The system's locale; delete it when done.
+        !>
+        !> C: `void *qtf_qlocale_system(void)`
+        function qtf_qlocale_system() result(res) bind(C, name='qtf_qlocale_system')
+            import :: c_ptr
+            implicit none
+            type(c_ptr) :: res
+        end function qtf_qlocale_system
+
+        !> The name, e.g. 'de_DE' ('C' for the C locale).
+        !>
+        !> C: `char *qtf_qlocale_name(void *self, int *len)`
+        function qtf_qlocale_name(self, len) result(res) bind(C, name='qtf_qlocale_name')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_qlocale_name
+
+        !> The decimal point, e.g. '.' or ','.
+        !>
+        !> C: `char *qtf_qlocale_decimalPoint(void *self, int *len)`
+        function qtf_qlocale_decimalPoint(self, len) result(res) bind(C, name='qtf_qlocale_decimalPoint')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_qlocale_decimalPoint
+
+        !> The digit zero: '0', or in some scripts another character (UTF-8), which the other digits follow.
+        !>
+        !> C: `char *qtf_qlocale_zeroDigit(void *self, int *len)`
+        function qtf_qlocale_zeroDigit(self, len) result(res) bind(C, name='qtf_qlocale_zeroDigit')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_qlocale_zeroDigit
+
+        !> The separator of digit groups (thousands), e.g. ',', '.' or a no-break space.
+        !>
+        !> C: `char *qtf_qlocale_groupSeparator(void *self, int *len)`
+        function qtf_qlocale_groupSeparator(self, len) result(res) bind(C, name='qtf_qlocale_groupSeparator')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_qlocale_groupSeparator
+
+        !> A number as this locale writes it: format 'f' (`precision` decimals), 'e' (scientific) or 'g' (the shorter one, `precision` significant digits).
+        !>
+        !> C: `char *qtf_qlocale_toString(void *self, double value, const char *format, int format_len, int precision, int *len)`
+        function qtf_qlocale_toString(self, value, format, format_len, precision, len) &
+                result(res) bind(C, name='qtf_qlocale_toString')
+            import :: c_char, c_double, c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            real(c_double), value :: value
+            character(kind=c_char), dimension(*), intent(in) :: format
+            integer(c_int), value :: format_len
+            integer(c_int), value :: precision
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_qlocale_toString
+
+        !> Read a number written in this locale (0 and `ok` false if it is not one).
+        !>
+        !> C: `double qtf_qlocale_toDouble(void *self, const char *text, int text_len, int *ok)`
+        function qtf_qlocale_toDouble(self, text, text_len, ok) result(res) bind(C, name='qtf_qlocale_toDouble')
+            import :: c_char, c_double, c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            character(kind=c_char), dimension(*), intent(in) :: text
+            integer(c_int), value :: text_len
+            integer(c_int), intent(out) :: ok
+            real(c_double) :: res
+        end function qtf_qlocale_toDouble
 
         !> The full path of the running program (needs the application object).
         !>
@@ -2940,6 +3448,109 @@ module qt_c_core_classes
             integer(c_int) :: res
         end function qtf_QDir_isDir
 
+        !> `path` with `/` as the separator, as Qt uses everywhere (replaces `\` on Windows; unchanged elsewhere).
+        !>
+        !> C: `char *qtf_QDir_fromNativeSeparators(const char *path, int path_len, int *len)`
+        function qtf_QDir_fromNativeSeparators(path, path_len, len) &
+                result(res) bind(C, name='qtf_QDir_fromNativeSeparators')
+            import :: c_char, c_int, c_ptr
+            implicit none
+            character(kind=c_char), dimension(*), intent(in) :: path
+            integer(c_int), value :: path_len
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_QDir_fromNativeSeparators
+
+        !> `path` with the platform's separator, e.g. to show it to the user (`\` on Windows; unchanged elsewhere).
+        !>
+        !> C: `char *qtf_QDir_toNativeSeparators(const char *path, int path_len, int *len)`
+        function qtf_QDir_toNativeSeparators(path, path_len, len) &
+                result(res) bind(C, name='qtf_QDir_toNativeSeparators')
+            import :: c_char, c_int, c_ptr
+            implicit none
+            character(kind=c_char), dimension(*), intent(in) :: path
+            integer(c_int), value :: path_len
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_QDir_toNativeSeparators
+
+        !> True if `path` is a file (or a link to one), not a directory; false if it does not exist.
+        !>
+        !> C: `int qtf_QFileInfo_isFile(const char *path, int path_len)`
+        function qtf_QFileInfo_isFile(path, path_len) result(res) bind(C, name='qtf_QFileInfo_isFile')
+            import :: c_char, c_int
+            implicit none
+            character(kind=c_char), dimension(*), intent(in) :: path
+            integer(c_int), value :: path_len
+            integer(c_int) :: res
+        end function qtf_QFileInfo_isFile
+
+        !> The absolute path without symbolic links, `.` or `..` ('' if the file does not exist), e.g. to tell whether two paths are the same file.
+        !>
+        !> C: `char *qtf_QFileInfo_canonicalFilePath(const char *path, int path_len, int *len)`
+        function qtf_QFileInfo_canonicalFilePath(path, path_len, len) &
+                result(res) bind(C, name='qtf_QFileInfo_canonicalFilePath')
+            import :: c_char, c_int, c_ptr
+            implicit none
+            character(kind=c_char), dimension(*), intent(in) :: path
+            integer(c_int), value :: path_len
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_QFileInfo_canonicalFilePath
+
+        !> The full path of a program: searched on the PATH, or in the given directories only (`paths`). '' if it is not found.
+        !>
+        !> C: `char *qtf_QStandardPaths_findExecutableOnPath(const char *name, int name_len, int *len)`
+        function qtf_QStandardPaths_findExecutableOnPath(name, name_len, len) &
+                result(res) bind(C, name='qtf_QStandardPaths_findExecutableOnPath')
+            import :: c_char, c_int, c_ptr
+            implicit none
+            character(kind=c_char), dimension(*), intent(in) :: name
+            integer(c_int), value :: name_len
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_QStandardPaths_findExecutableOnPath
+
+        !> The full path of a program in one of the directories `paths` ('' if it is not found; an empty list searches the PATH).
+        !>
+        !> C: `char *qtf_QStandardPaths_findExecutableIn(const char *name, int name_len, const char *paths, int paths_len, int n, int *len)`
+        function qtf_QStandardPaths_findExecutableIn(name, name_len, paths, paths_len, n, len) &
+                result(res) bind(C, name='qtf_QStandardPaths_findExecutableIn')
+            import :: c_char, c_int, c_ptr
+            implicit none
+            character(kind=c_char), dimension(*), intent(in) :: name
+            integer(c_int), value :: name_len
+            character(kind=c_char), dimension(*), intent(in) :: paths
+            integer(c_int), value :: paths_len
+            integer(c_int), value :: n
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_QStandardPaths_findExecutableIn
+
+        !> Set an environment variable of this program (and of programs it starts later); true on success. Not safe while other threads read the environment.
+        !>
+        !> C: `int qtf_qputenv(const char *name, int name_len, const char *value, int value_len)`
+        function qtf_qputenv(name, name_len, value, value_len) result(res) bind(C, name='qtf_qputenv')
+            import :: c_char, c_int
+            implicit none
+            character(kind=c_char), dimension(*), intent(in) :: name
+            integer(c_int), value :: name_len
+            character(kind=c_char), dimension(*), intent(in) :: value
+            integer(c_int), value :: value_len
+            integer(c_int) :: res
+        end function qtf_qputenv
+
+        !> Remove an environment variable of this program; true on success.
+        !>
+        !> C: `int qtf_qunsetenv(const char *name, int name_len)`
+        function qtf_qunsetenv(name, name_len) result(res) bind(C, name='qtf_qunsetenv')
+            import :: c_char, c_int
+            implicit none
+            character(kind=c_char), dimension(*), intent(in) :: name
+            integer(c_int), value :: name_len
+            integer(c_int) :: res
+        end function qtf_qunsetenv
+
     end interface
 
     public :: qtf_set_task_runner, qtf_qthread_create, qtf_qsettings_new, qtf_qsettings_fromFile
@@ -2952,27 +3563,38 @@ module qt_c_core_classes
     public :: qtf_qsettings_status, qtf_qsettings_isWritable, qtf_qthread_start, qtf_qthread_wait
     public :: qtf_qthread_isRunning, qtf_qthread_isFinished, qtf_qthread_requestInterruption
     public :: qtf_qthread_isInterruptionRequested, qtf_qthread_currentThread, qtf_qthread_idealThreadCount
-    public :: qtf_qthread_msleep, qtf_qprocessenvironment_delete, qtf_qprocessenvironment_new
+    public :: qtf_qthread_msleep, qtf_qbytearray_delete, qtf_qbytearray_new, qtf_qbytearray_fromRawData
+    public :: qtf_qbytearray_constData, qtf_qbytearray_size, qtf_qbytearray_isEmpty, qtf_qbytearray_toString
+    public :: qtf_qiodevice_openMode, qtf_qiodevice_close, qtf_qiodevice_isOpen, qtf_qiodevice_isReadable
+    public :: qtf_qiodevice_isWritable, qtf_qiodevice_isSequential, qtf_qiodevice_atEnd, qtf_qiodevice_size
+    public :: qtf_qiodevice_pos, qtf_qiodevice_seek, qtf_qiodevice_bytesAvailable, qtf_qiodevice_readBytes
+    public :: qtf_qiodevice_readPointer, qtf_qiodevice_peek, qtf_qiodevice_readAll, qtf_qiodevice_canReadLine
+    public :: qtf_qiodevice_readLine, qtf_qiodevice_writeBytes, qtf_qiodevice_writeCount
+    public :: qtf_qiodevice_writePointer, qtf_qiodevice_writeByteArray, qtf_qiodevice_writeDoubles
+    public :: qtf_qiodevice_writeInts, qtf_qiodevice_errorString, qtf_qfile_new, qtf_qfile_openDescriptor
+    public :: qtf_qfile_fileName, qtf_qfile_setFileName, qtf_qfile_exists, qtf_qfile_remove, qtf_qfile_flush
+    public :: qtf_qfile_handle, qtf_qbuffer_new, qtf_qbuffer_fromBytes, qtf_qbuffer_fromByteArray
+    public :: qtf_qbuffer_data, qtf_qbuffer_setDataBytes, qtf_qbuffer_setDataByteArray, qtf_qbuffer_buffer
+    public :: qtf_qprocessenvironment_delete, qtf_qprocessenvironment_new
     public :: qtf_qprocessenvironment_systemEnvironment, qtf_qprocessenvironment_insert
     public :: qtf_qprocessenvironment_remove, qtf_qprocessenvironment_contains, qtf_qprocessenvironment_value
     public :: qtf_qprocessenvironment_keys, qtf_qprocessenvironment_clear, qtf_qprocessenvironment_isEmpty
-    public :: qtf_qprocessenvironment_copy, qtf_qprocess_readAllStandardOutput
-    public :: qtf_qprocess_readAllStandardError, qtf_qprocess_readAll, qtf_qprocess_readLine
-    public :: qtf_qprocess_new, qtf_qprocess_setProgram, qtf_qprocess_program, qtf_qprocess_setArguments
-    public :: qtf_qprocess_arguments, qtf_qprocess_start, qtf_qprocess_startProgram
-    public :: qtf_qprocess_startWithArguments, qtf_qprocess_startCommand, qtf_qprocess_startDetached
-    public :: qtf_qprocess_waitForStarted, qtf_qprocess_waitForFinished, qtf_qprocess_waitForReadyRead
-    public :: qtf_qprocess_waitForBytesWritten, qtf_qprocess_terminate, qtf_qprocess_kill, qtf_qprocess_close
-    public :: qtf_qprocess_write, qtf_qprocess_closeWriteChannel, qtf_qprocess_canReadLine
-    public :: qtf_qprocess_bytesAvailable, qtf_qprocess_setReadChannel, qtf_qprocess_readChannel
-    public :: qtf_qprocess_setProcessChannelMode, qtf_qprocess_processChannelMode
+    public :: qtf_qprocessenvironment_copy, qtf_qprocess_new, qtf_qprocess_setProgram, qtf_qprocess_program
+    public :: qtf_qprocess_setArguments, qtf_qprocess_arguments, qtf_qprocess_start
+    public :: qtf_qprocess_startProgram, qtf_qprocess_startWithArguments, qtf_qprocess_startCommand
+    public :: qtf_qprocess_startDetached, qtf_qprocess_waitForStarted, qtf_qprocess_waitForFinished
+    public :: qtf_qprocess_waitForReadyRead, qtf_qprocess_waitForBytesWritten, qtf_qprocess_terminate
+    public :: qtf_qprocess_kill, qtf_qprocess_close, qtf_qprocess_readAllStandardOutput
+    public :: qtf_qprocess_readAllStandardError, qtf_qprocess_closeWriteChannel, qtf_qprocess_setReadChannel
+    public :: qtf_qprocess_readChannel, qtf_qprocess_setProcessChannelMode, qtf_qprocess_processChannelMode
     public :: qtf_qprocess_setStandardInputFile, qtf_qprocess_setStandardOutputFile
     public :: qtf_qprocess_setStandardErrorFile, qtf_qprocess_setWorkingDirectory
     public :: qtf_qprocess_workingDirectory, qtf_qprocess_setProcessEnvironment
-    public :: qtf_qprocess_processEnvironment, qtf_qprocess_state, qtf_qprocess_exitCode
-    public :: qtf_qprocess_exitStatus, qtf_qprocess_error, qtf_qprocess_errorString, qtf_qprocess_processId
-    public :: qtf_qprocess_execute, qtf_qprocess_splitCommand, qtf_qprocess_nullDevice
-    public :: qtf_qfilesystemwatcher_new, qtf_qfilesystemwatcher_addPath, qtf_qfilesystemwatcher_addPaths
+    public :: qtf_qprocess_processEnvironment, qtf_qprocess_setUnixProcessParameters
+    public :: qtf_qprocess_unixProcessFlags, qtf_qprocess_state, qtf_qprocess_exitCode
+    public :: qtf_qprocess_exitStatus, qtf_qprocess_error, qtf_qprocess_processId, qtf_qprocess_execute
+    public :: qtf_qprocess_splitCommand, qtf_qprocess_nullDevice, qtf_qfilesystemwatcher_new
+    public :: qtf_qfilesystemwatcher_addPath, qtf_qfilesystemwatcher_addPaths
     public :: qtf_qfilesystemwatcher_removePath, qtf_qfilesystemwatcher_removePaths
     public :: qtf_qfilesystemwatcher_files, qtf_qfilesystemwatcher_directories, qtf_qsocketnotifier_new
     public :: qtf_qsocketnotifier_socket, qtf_qsocketnotifier_setSocket, qtf_qsocketnotifier_notifierType
@@ -2981,16 +3603,16 @@ module qt_c_core_classes
     public :: qtf_qwineventnotifier_setEnabled, qtf_qwineventnotifier_isEnabled, qtf_qtemporarydir_delete
     public :: qtf_qtemporarydir_new, qtf_qtemporarydir_isValid, qtf_qtemporarydir_path
     public :: qtf_qtemporarydir_filePath, qtf_qtemporarydir_errorString, qtf_qtemporarydir_setAutoRemove
-    public :: qtf_qtemporarydir_autoRemove, qtf_qtemporarydir_remove, qtf_qsavefile_new, qtf_qsavefile_open
-    public :: qtf_qsavefile_write, qtf_qsavefile_writeDoubles, qtf_qsavefile_writeInts, qtf_qsavefile_commit
-    public :: qtf_qsavefile_cancelWriting, qtf_qsavefile_fileName, qtf_qsavefile_setFileName
-    public :: qtf_qsavefile_isOpen, qtf_qsavefile_errorString, qtf_qsavefile_setDirectWriteFallback
-    public :: qtf_qjsonvalue_delete, qtf_qjsonvalue_new, qtf_qjsonvalue_fromBool, qtf_qjsonvalue_fromInt
-    public :: qtf_qjsonvalue_fromDouble, qtf_qjsonvalue_fromString, qtf_qjsonvalue_fromArray
-    public :: qtf_qjsonvalue_fromObject, qtf_qjsonvalue_valueType, qtf_qjsonvalue_isNull
-    public :: qtf_qjsonvalue_isBool, qtf_qjsonvalue_isDouble, qtf_qjsonvalue_isString, qtf_qjsonvalue_isArray
-    public :: qtf_qjsonvalue_isObject, qtf_qjsonvalue_isUndefined, qtf_qjsonvalue_toBool
-    public :: qtf_qjsonvalue_toInt, qtf_qjsonvalue_toDouble, qtf_qjsonvalue_toString, qtf_qjsonvalue_toArray
+    public :: qtf_qtemporarydir_autoRemove, qtf_qtemporarydir_remove, qtf_qsavefile_new
+    public :: qtf_qsavefile_openDefault, qtf_qsavefile_commit, qtf_qsavefile_cancelWriting
+    public :: qtf_qsavefile_fileName, qtf_qsavefile_setFileName, qtf_qsavefile_setDirectWriteFallback
+    public :: qtf_qjsonvalue_delete, qtf_qjsonvalue_fromJson, qtf_json_errorString, qtf_qjsonvalue_new
+    public :: qtf_qjsonvalue_fromBool, qtf_qjsonvalue_fromInt, qtf_qjsonvalue_fromDouble
+    public :: qtf_qjsonvalue_fromString, qtf_qjsonvalue_fromArray, qtf_qjsonvalue_fromObject
+    public :: qtf_qjsonvalue_valueType, qtf_qjsonvalue_isNull, qtf_qjsonvalue_isBool, qtf_qjsonvalue_isDouble
+    public :: qtf_qjsonvalue_isString, qtf_qjsonvalue_isArray, qtf_qjsonvalue_isObject
+    public :: qtf_qjsonvalue_isUndefined, qtf_qjsonvalue_toBool, qtf_qjsonvalue_toInt
+    public :: qtf_qjsonvalue_toDouble, qtf_qjsonvalue_toString, qtf_qjsonvalue_toArray
     public :: qtf_qjsonvalue_toObject, qtf_qjsonvalue_copy, qtf_qjsonobject_delete, qtf_qjsonobject_new
     public :: qtf_qjsonobject_size, qtf_qjsonobject_isEmpty, qtf_qjsonobject_keys, qtf_qjsonobject_contains
     public :: qtf_qjsonobject_remove, qtf_qjsonobject_value, qtf_qjsonobject_valueType
@@ -3015,18 +3637,22 @@ module qt_c_core_classes
     public :: qtf_qnetworkrequest_new, qtf_qnetworkrequest_setUrl, qtf_qnetworkrequest_url
     public :: qtf_qnetworkrequest_setRawHeader, qtf_qnetworkrequest_rawHeader
     public :: qtf_qnetworkrequest_setTransferTimeout, qtf_qnetworkrequest_setFollowRedirects
-    public :: qtf_qnetworkreply_readAll, qtf_qnetworkreply_waitForFinished, qtf_qnetworkreply_isFinished
-    public :: qtf_qnetworkreply_isRunning, qtf_qnetworkreply_error, qtf_qnetworkreply_errorString
-    public :: qtf_qnetworkreply_abort, qtf_qnetworkreply_url, qtf_qnetworkreply_statusCode
-    public :: qtf_qnetworkreply_reasonPhrase, qtf_qnetworkreply_rawHeader, qtf_qnetworkreply_hasRawHeader
-    public :: qtf_qnetworkreply_rawHeaderNames, qtf_qnetworkreply_contentType
-    public :: qtf_qnetworkreply_bytesAvailable, qtf_qnetworkaccessmanager_new, qtf_qnetworkaccessmanager_get
-    public :: qtf_qnetworkaccessmanager_head, qtf_qnetworkaccessmanager_post, qtf_qnetworkaccessmanager_put
+    public :: qtf_qnetworkreply_waitForFinished, qtf_qnetworkreply_isFinished, qtf_qnetworkreply_isRunning
+    public :: qtf_qnetworkreply_error, qtf_qnetworkreply_abort, qtf_qnetworkreply_url
+    public :: qtf_qnetworkreply_statusCode, qtf_qnetworkreply_reasonPhrase, qtf_qnetworkreply_rawHeader
+    public :: qtf_qnetworkreply_hasRawHeader, qtf_qnetworkreply_rawHeaderNames, qtf_qnetworkreply_contentType
+    public :: qtf_qnetworkaccessmanager_new, qtf_qnetworkaccessmanager_get, qtf_qnetworkaccessmanager_head
+    public :: qtf_qnetworkaccessmanager_post, qtf_qnetworkaccessmanager_put
     public :: qtf_qnetworkaccessmanager_deleteResource, qtf_qnetworkaccessmanager_sendCustomRequest
-    public :: qtf_qnetworkaccessmanager_setTransferTimeout, qtf_QCoreApplication_applicationFilePath
+    public :: qtf_qnetworkaccessmanager_setTransferTimeout, qtf_qlocale_delete, qtf_qlocale_new
+    public :: qtf_qlocale_fromName, qtf_qlocale_c, qtf_qlocale_system, qtf_qlocale_name
+    public :: qtf_qlocale_decimalPoint, qtf_qlocale_zeroDigit, qtf_qlocale_groupSeparator
+    public :: qtf_qlocale_toString, qtf_qlocale_toDouble, qtf_QCoreApplication_applicationFilePath
     public :: qtf_QCoreApplication_applicationDirPath, qtf_QWinEventNotifier_isSupported, qtf_QDir_mkpath
     public :: qtf_QDir_exists, qtf_QDir_removeRecursively, qtf_QDir_currentPath, qtf_QDir_homePath
     public :: qtf_QDir_tempPath, qtf_QDir_entryList, qtf_QUrl_fromLocalFile, qtf_QUrl_toLocalFile
-    public :: qtf_QDir_isDir
+    public :: qtf_QDir_isDir, qtf_QDir_fromNativeSeparators, qtf_QDir_toNativeSeparators
+    public :: qtf_QFileInfo_isFile, qtf_QFileInfo_canonicalFilePath, qtf_QStandardPaths_findExecutableOnPath
+    public :: qtf_QStandardPaths_findExecutableIn, qtf_qputenv, qtf_qunsetenv
 
 end module qt_c_core_classes

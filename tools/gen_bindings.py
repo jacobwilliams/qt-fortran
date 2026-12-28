@@ -25,9 +25,14 @@ Module keys:
                   (fields are int, double, bool, double[N] or another value type).
                   To return one, give `out = {r = "{v}.red()", ...}`: C++ expressions
                   for each (scalar) field of the C++ value `{v}`.
+                  A field may also be an int64 or an object handle (QClass).
+                  To return arrays of one, give `list = {cpp = f, fortran = g}`:
+                  the C++ function f(list, len) returns a malloc'd array (void *),
+                  which the Fortran function g(ptr, len) converts and frees.
     functions     module-level free functions: "name(args) [-> type] -- doc" strings
-                  or tables {sig, doc, cpp}; the Fortran name is `name`, the C name
-                  `qtf_<name>`
+                  or tables {sig, doc, cpp, fortran_name}; the Fortran name is
+                  `name`, the C name `qtf_<name>`. Functions sharing a
+                  `fortran_name` become one generic interface.
     fortran_decls_after  verbatim Fortran declarations after the generated types
     fortran_procedures   verbatim Fortran procedures (module level)
 
@@ -44,7 +49,8 @@ Fortran expression).
     fortran_components  verbatim component declarations
     methods       list of "[static ]name(args) [-> type] -- doc" strings, or
                   tables {sig, doc, cpp, nopass, fortran_name}. Methods sharing a
-                  `fortran_name` become one generic binding.
+                  `fortran_name` become one generic binding (static methods:
+                  a generic interface `Class_name`).
     signals       list of "name: kind -- doc" strings, or tables {sig, doc, cpp_signal, connector}
     fortran_bindings / fortran_procedures / cpp: verbatim additions
 
@@ -52,6 +58,12 @@ Argument and result types:
     int  bool  double  string
     int64                  a 64-bit integer (integer(c_long_long); long long in C++),
                            e.g. a native window handle
+    anyint                 a default or a 64-bit integer (sizes, file offsets):
+                           generates `_i`/`_l` specifics under a generic binding
+                           (long long in C++)
+    bytes                  a character string passed as raw bytes, not as UTF-8 text
+                           (QByteArray in C++)
+    ptr                    a raw memory address (type(c_ptr); void * in C++)
     strings                a string list: a character array argument (trailing
                            blanks trimmed; count passed as `{n}`), or a result
                            (type(qt_string) array)
@@ -69,7 +81,7 @@ Argument and result types:
     QClass[]               an array of object handles: an argument (`void **` in C++,
                            converted with `qtf_objects<QClass>(p, n)`; count passed as
                            `{n}`) or a result (C++ returns `qtf_objects_to_c(list, len)`)
-    a value type           see `value_types`
+    a value type           see `value_types` (`QType[]`: an array result)
 An argument may have a default (`name: int = 0`), which makes it optional; the
 default is a Fortran expression.
 
@@ -151,7 +163,7 @@ VALUE_TYPES = {}   # name -> {"fields": [(name, type)], "cpp": template}; set pe
 
 
 def kind(typ, where=""):
-    if typ in ("int", "int64", "bool", "double", "string", "strings", "num"):
+    if typ in ("int", "int64", "anyint", "bool", "double", "string", "strings", "bytes", "ptr", "num"):
         return typ
     if typ == "num[]":
         return "numarray"
@@ -163,6 +175,8 @@ def kind(typ, where=""):
         return "intarray"
     if typ in VALUE_TYPES:
         return "value"
+    if typ.endswith("[]") and typ[:-2] in VALUE_TYPES:
+        return "valuearray"
     if re.fullmatch(r"Q\w+\[\]", typ):
         return "objarray"
     if "::" in typ:
@@ -241,6 +255,14 @@ def entries(items, where):
 ARRAY_FIELD = re.compile(r"double\[\d+\]")
 
 
+def is_handle(t):
+    """True if the value-type field type `t` is an object handle."""
+    return re.fullmatch(r"Q\w+", t) is not None and t not in VALUE_TYPES
+
+
+VALUE_C = {"double": "double ", "int64": "long long "}   # C types of scalar value fields (others: int)
+
+
 def value_c_params(vt, prefix):
     out = []
     for f, t in VALUE_TYPES[vt]["fields"]:
@@ -248,8 +270,10 @@ def value_c_params(vt, prefix):
             out += value_c_params(t, f"{prefix}_{f}")
         elif ARRAY_FIELD.fullmatch(t):
             out.append(f"const double *{prefix}_{f}")
+        elif is_handle(t):
+            out.append(f"void *{prefix}_{f}")
         else:
-            out.append(f"{'double' if t == 'double' else 'int'} {prefix}_{f}")
+            out.append(f"{VALUE_C.get(t, 'int ')}{prefix}_{f}")
     return out
 
 
@@ -258,6 +282,8 @@ def value_cpp(vt, prefix):
     for f, t in VALUE_TYPES[vt]["fields"]:
         if t in VALUE_TYPES:
             vals[f] = value_cpp(t, f"{prefix}_{f}")
+        elif is_handle(t):
+            vals[f] = f"as<{t}>({prefix}_{f})"
         else:
             vals[f] = f"({prefix}_{f} != 0)" if t == "bool" else f"{prefix}_{f}"
     return VALUE_TYPES[vt]["cpp"].format(**vals)
@@ -271,9 +297,19 @@ def value_f_args(vt, expr):
             out += value_f_args(t, e)
         elif ARRAY_FIELD.fullmatch(t):
             out.append(e)
+        elif is_handle(t):
+            out.append(f"qtf_ptr({e})")
         else:
-            out.append({"double": e, "bool": f"qtf_int({e})"}.get(t, f"int({e}, c_int)"))
+            out.append({"double": e, "int64": e, "bool": f"qtf_int({e})"}.get(t, f"int({e}, c_int)"))
     return out
+
+
+def value_list(typ):
+    """The `list` conversion functions of the value type in `QType[]`."""
+    conv = VALUE_TYPES[typ[:-2]].get("list")
+    if not conv:
+        fail(f"value type {typ[:-2]} has no `list` functions (needed to return {typ})")
+    return conv
 
 
 ARRAY_KINDS = ("numarray", "doublearray", "intarray", "strings", "objarray")
@@ -287,13 +323,13 @@ def cpp_params(sig, has_self):
     params = ["void *self"] if has_self else []
     for a in sig.args:
         k, n = kind(a.type), cname(a.name)
-        if k == "string":
+        if k in ("string", "bytes"):
             params += [f"const char *{n}", f"int {n}_len"]
-        elif k == "object":
+        elif k in ("object", "ptr"):
             params.append(f"void *{n}")
         elif k in ("double", "num"):
             params.append(f"double {n}")
-        elif k == "int64":
+        elif k in ("int64", "anyint"):
             params.append(f"long long {n}")
         elif k in ("numarray", "doublearray"):
             params.append(f"const double *{n}")
@@ -312,10 +348,11 @@ def cpp_params(sig, has_self):
     if has_arrays(sig):
         params.append("int n")
     rk = kind(sig.ret) if sig.ret else None
-    if rk in ("string", "strings", "intarray", "objarray"):
+    if rk in ("string", "strings", "bytes", "intarray", "objarray", "valuearray"):
         params.append("int *len")
     elif rk == "value":
-        params += [f"{'double' if t == 'double' else 'int'} *res_{f}" for f, t in VALUE_TYPES[sig.ret]["fields"]]
+        params += [f"{'qtf_handle ' if is_handle(t) else VALUE_C.get(t, 'int ')}*res_{f}"
+                   for f, t in VALUE_TYPES[sig.ret]["fields"]]
     return params
 
 
@@ -323,6 +360,7 @@ def cpp_value(a):
     k, n = kind(a.type), cname(a.name)
     return {
         "string": f"qtf_qstring({n}, {n}_len)",
+        "bytes": f"QByteArray({n}, {n}_len)",
         "bool": f"({n} != 0)",
         "enum": f"{a.type}({n})",
         "object": f"as<{a.type}>({n})",
@@ -358,7 +396,7 @@ def cpp_function(cls, sig, template, ctor=False):
     ret = "void *" if ctor else {
         None: "void ", "int": "int ", "int64": "long long ", "bool": "int ", "double": "double ", "enum": "int ",
         "string": "char *", "strings": "char *", "object": "void *", "intarray": "int *", "value": "void ",
-        "objarray": "void **",
+        "objarray": "void **", "bytes": "char *", "ptr": "void *", "valuearray": "void *",
     }[kind(sig.ret) if sig.ret else None]
     rk = kind(sig.ret) if sig.ret else None
     if rk == "value":
@@ -380,6 +418,9 @@ def cpp_function(cls, sig, template, ctor=False):
             "strings": f"qtf_list_to_c({expr}, len)",
             "intarray": f"qtf_ints_to_c({expr}, len)",
             "objarray": f"qtf_objects_to_c({expr}, len)",
+            "bytes": f"qtf_bytes({expr}, len)",
+            "ptr": f"qtf_address({expr})",
+            "valuearray": f"{value_list(sig.ret)['cpp']}({expr}, len)" if rk == "valuearray" else None,
         }.get(rk, expr)
 
     if ctor:
@@ -430,13 +471,15 @@ def f_dummy(a, handle_types, variant=None):
     opt = ", optional" if a.optional else ""
     decl = {
         "int": "integer", "int64": "integer(c_long_long)", "enum": "integer", "bool": "logical", "double": "real(c_double)",
-        "string": "character(len=*)", "strings": "character(len=*)",
+        "string": "character(len=*)", "strings": "character(len=*)", "bytes": "character(len=*)", "ptr": "type(c_ptr)",
     }.get(k)
     dims = "(:)" if k in ARRAY_KINDS else ""
     if k == "outbool":
         return f"logical, intent(out), optional :: {a.name}"
     if k in ("num", "numarray"):
         decl = "integer" if variant == "i" else "real(c_double)"
+    elif k == "anyint":
+        decl = "integer" if variant == "i" else "integer(c_long_long)"
     elif k == "doublearray":
         decl = "real(c_double)"
     elif k == "intarray":
@@ -462,7 +505,10 @@ def f_locals_and_args(sig, handle_types, variant=None, post=None, where="qt"):
         if k in ("num", "numarray"):
             args.append(f"real({n}, c_double)" if variant == "i" else n)
             continue
-        if k == "doublearray":
+        if k == "anyint":
+            args.append(f"int({n}, c_long_long)")
+            continue
+        if k in ("doublearray", "ptr"):
             args.append(n)
             continue
         if k == "intarray":
@@ -502,6 +548,7 @@ def f_locals_and_args(sig, handle_types, variant=None, post=None, where="qt"):
         if not a.optional:
             args += {
                 "string": [n, f"len({n}, c_int)"],
+                "bytes": [n, f"len({n}, c_int)"],
                 "bool": [f"qtf_int({n})"],
                 "double": [n],
                 "int64": [f"int({n}, c_long_long)"],
@@ -509,7 +556,7 @@ def f_locals_and_args(sig, handle_types, variant=None, post=None, where="qt"):
             continue
         # optional with a default: copy into a local
         local = f"{n}_"
-        if k == "string":
+        if k in ("string", "bytes"):
             decls.append(f"character(len=:), allocatable :: {local}")
             setup += [f"{local} = {a.default}", f"if (present({n})) {local} = {n}"]
             args += [local, f"len({local}, c_int)"]
@@ -537,23 +584,28 @@ def f_locals_and_args(sig, handle_types, variant=None, post=None, where="qt"):
 
 
 def variants(sig):
-    """("" , None) normally; ("_d", "d") and ("_i", "i") for `num` arguments."""
+    """("" , None) normally; ("_d", "d") and ("_i", "i") for `num` arguments,
+    ("_l", "l") and ("_i", "i") for `anyint` arguments."""
     if any(kind(a.type) in ("num", "numarray") for a in sig.args):
         return [("_d", "d"), ("_i", "i")]
+    if any(kind(a.type) == "anyint" for a in sig.args):
+        if any(a.optional and kind(a.type) == "anyint" for a in sig.args):
+            fail(f"{sig.name}: an `anyint` argument cannot be optional (its specifics would be ambiguous)")
+        return [("_l", "l"), ("_i", "i")]
     return [("", None)]
 
 
 def f_procedure(cls, sig, handle_types, ctor=False, suffix="", variant=None, handle=False, ctor_post=()):
     """A high-level Fortran procedure wrapping one shim function."""
     if cls is None:   # module-level free function
-        raw, pname = f"qtf_{sig.name}", sig.name
+        raw, pname = f"qtf_{sig.name}", f"{sig.name}{suffix}"
     else:
         cl = cls.lower()
         raw = f"qtf_{cl}_{sig.name}"
         if ctor:
             pname = f"{cl}_{sig.name}"
         elif sig.static:
-            pname = f"{cls}_{sig.name}"
+            pname = f"{cls}_{sig.name}{suffix}"
         else:
             pname = f"{cl}_{sig.name}{suffix}"
     has_self = not (ctor or sig.static or cls is None)
@@ -592,13 +644,21 @@ def f_procedure(cls, sig, handle_types, ctor=False, suffix="", variant=None, han
         elif rk == "int64":
             decls.append("integer(c_long_long) :: res")
             body.append(f"res = {raw}({', '.join(args)})")
-        elif rk in ("string", "strings"):
-            decls.append("character(len=:), allocatable :: res" if rk == "string"
+        elif rk == "ptr":
+            decls.append("type(c_ptr) :: res")
+            body.append(f"res = {raw}({', '.join(args)})")
+        elif rk == "valuearray":
+            decls.append(f"type({sig.ret[:-2]}), allocatable :: res(:)")
+            locals_ += ["integer(c_int) :: n_", "type(c_ptr) :: p_"]
+            args.append("n_")
+            body += [f"p_ = {raw}({', '.join(args)})", f"res = {value_list(sig.ret)['fortran']}(p_, n_)"]
+        elif rk in ("string", "bytes", "strings"):
+            decls.append("character(len=:), allocatable :: res" if rk != "strings"
                          else "type(qt_string), allocatable :: res(:)")
             locals_ += ["integer(c_int) :: n_", "type(c_ptr) :: p_"]
             args.append("n_")
             body += [f"p_ = {raw}({', '.join(args)})",
-                     f"res = {'qtf_take_string' if rk == 'string' else 'qtf_take_string_list'}(p_, n_)"]
+                     f"res = {'qtf_take_string_list' if rk == 'strings' else 'qtf_take_string'}(p_, n_)"]
         elif rk == "intarray":
             decls.append("integer, allocatable :: res(:)")
             locals_ += ["integer(c_int) :: n_", "type(c_ptr) :: p_"]
@@ -617,12 +677,17 @@ def f_procedure(cls, sig, handle_types, ctor=False, suffix="", variant=None, han
             decls.append(f"type({sig.ret}) :: res")
             fields = VALUE_TYPES[sig.ret]["fields"]
             for f, t in fields:
-                locals_.append(f"{'real(c_double)' if t == 'double' else 'integer(c_int)'} :: r_{f}")
+                ftype = {"double": "real(c_double)", "int64": "integer(c_long_long)"}.get(t, "integer(c_int)")
+                locals_.append(f"{'type(c_ptr)' if is_handle(t) else ftype} :: r_{f}")
                 args.append(f"r_{f}")
             head, end = f"function {pname}({', '.join(dummies)}) result(res)", f"end function {pname}"
             body.append(f"call {raw}({', '.join(args)})")
             for f, t in fields:
-                body.append(f"res%{f} = " + {"bool": f"qtf_logical(r_{f})", "double": f"r_{f}"}.get(t, f"int(r_{f})"))
+                if is_handle(t):
+                    body.append(f"call res%{f}%attach(r_{f})")
+                    continue
+                body.append(f"res%{f} = " + {"bool": f"qtf_logical(r_{f})", "double": f"r_{f}",
+                                             "int64": f"r_{f}"}.get(t, f"int(r_{f})"))
         elif rk == "object":
             decls.append(f"type({sig.ret}) :: res")
             if sig.ret in handle_types:
@@ -646,6 +711,14 @@ def wrap_line(line, limit=120):
     if cut < 0:
         return line
     return line[:cut + 1] + " &\n" + wrap_line(indent + line[cut + 2:], limit)
+
+
+def f_generic(name, specifics, doc):
+    """A public generic interface over module procedures (static methods and free functions)."""
+    first = doc.splitlines()[0]
+    return "\n".join([f"    !> {first}", f"    interface {name}",
+                      wrap_line(f"        module procedure :: {', '.join(specifics)}"),
+                      f"    end interface {name}"])
 
 
 def ctor_usage(cls, sig):
@@ -693,11 +766,19 @@ def generate(spec):
     VALUE_TYPES.clear()
     for name, vt in spec.get("value_types", {}).items():
         fields = [tuple(x.strip() for x in f.split(":")) for f in vt["fields"]]
-        VALUE_TYPES[name] = {"fields": fields, "cpp": vt["cpp"], "out": vt.get("out")}
+        VALUE_TYPES[name] = {"fields": fields, "cpp": vt["cpp"], "out": vt.get("out"), "list": vt.get("list")}
     next_id = spec.get("signal_base", 0)
 
     cpp_funcs, cpp_ids, cpp_regs = [], [], []
     f_types, f_procs, publics = [], [], []
+    generics = {}   # public generic interfaces: name -> (specific procedures, doc)
+
+    def publish(pname, name, doc):
+        """Make a static or free procedure public, under the generic `name` if it differs."""
+        if pname.lower() == name.lower():
+            publics.append(pname)
+        else:
+            generics.setdefault(name, ([], doc))[0].append(pname)
 
     for c in classes:
         cls, base = c["name"], c.get("base", "QObject")
@@ -776,7 +857,7 @@ def generate(spec):
                 proc, pname = f_procedure(cls, sig, handle_types, suffix=suffix, variant=variant, handle=handle)
                 f_procs.append(proc)
                 if sig.static:
-                    publics.append(pname)
+                    publish(pname, f"{cls}_{table.get('fortran_name', sig.name)}", sig.doc)
                     if table.get("nopass"):
                         bindings.append(f"        procedure, nopass :: {sig.name} => {pname}")
                 else:
@@ -816,9 +897,10 @@ def generate(spec):
             fail(f"function {sig.name}: num types are only supported in methods")
         src, _ = cpp_function(None, sig, table.get("cpp"))
         free_cpp.append(src)
-        proc, pname = f_procedure(None, sig, handle_types)
-        f_procs.append(proc)
-        publics.append(pname)
+        for suffix, variant in variants(sig):
+            proc, pname = f_procedure(None, sig, handle_types, suffix=suffix, variant=variant)
+            f_procs.append(proc)
+            publish(pname, table.get("fortran_name", sig.name), sig.doc)
     if free_cpp:
         cpp_funcs.append(f"// {'-' * 75}\n// functions\n\n" + "\n".join(free_cpp))
 
@@ -849,7 +931,8 @@ def generate(spec):
         enums.append("")
     doc = "\n".join(f"!> {l}" if l else "!>" for l in spec["doc"].strip().splitlines())
     uses = "\n".join(f"    {u}" for u in spec.get("uses", []))
-    pubs = "\n".join(f"    public :: {p}" for p in publics)
+    pubs = "\n".join(f"    public :: {p}" for p in publics + list(generics))
+    f_types += [f_generic(name, procs, doc) for name, (procs, doc) in generics.items()]
     decls = spec.get("fortran_decls", "").strip("\n")
     f90 = (f"{doc}\n!>\n!> GENERATED by tools/gen_bindings.py from spec/{mod}.toml; do not edit.\n"
            f"module qt_{mod}\n\n    use iso_c_binding\n{uses}\n    implicit none\n    private\n\n"

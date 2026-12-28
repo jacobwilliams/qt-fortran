@@ -93,15 +93,16 @@ are Qt's, so the [Qt documentation](https://doc.qt.io/qt-6/) applies directly.
 
 | Area | Classes |
 |------|---------|
-| Core | `QObject` (with dynamic properties and `findChild`), `QTimer`, `QEvent`, `QDateTime`, `QSettings` (persistent preferences, window geometry and layout), `QThread` (run Fortran work in a worker thread), `QProcess` and `QProcessEnvironment` (run external programs: arguments, environment, working directory, standard input/output/error, exit codes, signals), `QFileSystemWatcher` (files and folders changed by other programs), `QSocketNotifier` / `QWinEventNotifier` (the event loop calls a slot when a file descriptor or Windows handle is ready, e.g. a pipe or pseudo-terminal), `QSaveFile` (all-or-nothing file writes, binary safe), `QTemporaryDir`, `QDir_mkpath`/`exists`/`removeRecursively`/`entryList`/`isDir`, `QCoreApplication_applicationFilePath`/`DirPath` and standard paths (portable directory handling, which standard Fortran lacks) |
-| JSON | `QJsonDocument` (parse with error position, write indented or compact), `QJsonObject`, `QJsonArray` (whole Fortran arrays in and out), `QJsonValue`; typed getters with fallbacks |
+| Core | `QObject` (with dynamic properties and `findChild`), `QTimer`, `QEvent`, `QDateTime`, `QSettings` (persistent preferences, window geometry and layout), `QThread` (run Fortran work in a worker thread), `QProcess` and `QProcessEnvironment` (run external programs: arguments, environment, working directory, standard input/output/error, exit codes, signals), `QFileSystemWatcher` (files and folders changed by other programs), `QSocketNotifier` / `QWinEventNotifier` (the event loop calls a slot when a file descriptor or Windows handle is ready, e.g. a pipe or pseudo-terminal), `QTemporaryDir`, `QDir_mkpath`/`exists`/`removeRecursively`/`entryList`/`isDir`/`fromNativeSeparators`, `QFileInfo_canonicalFilePath`/`isFile`, `QStandardPaths_findExecutable`, `QCoreApplication_applicationFilePath`/`DirPath` and standard paths (portable directory handling, which standard Fortran lacks), `QLocale` (number formats), `qputenv`/`qunsetenv` |
+| Files and devices | `QIODevice` (binary-safe `read`/`write`/`seek` with byte counts and 64-bit offsets), `QFile` (by name or file descriptor), `QBuffer` (a device in memory), `QSaveFile` (all-or-nothing file writes), `QByteArray` (also on a Fortran array, without a copy); `QProcess` and `QNetworkReply` are devices too |
+| JSON | `QJsonDocument` (parse with error position, write indented or compact), `QJsonObject`, `QJsonArray` (whole Fortran arrays in and out), `QJsonValue` (`QJsonValue_fromJson` parses any single value); typed getters with fallbacks |
 | Network | `QNetworkAccessManager` (GET, POST, PUT, DELETE, HEAD, custom verbs; http, https, file and data URLs), `QNetworkRequest` (headers, timeouts, redirects; `QUrl_fromLocalFile` for file URLs), `QNetworkReply` (body as bytes, status, headers, progress, errors, `waitForFinished` for scripts) |
 | Application | `QApplication` (command-line arguments, organization/application names) |
 | Widgets | `QWidget`, `QFrame`, `QLabel`, `QPushButton`, `QToolButton`, `QCheckBox`, `QRadioButton`, `QButtonGroup`, `QLineEdit`, `QSpinBox`, `QDoubleSpinBox`, `QSlider`, `QDial`, `QComboBox`, `QProgressBar`, `QLCDNumber`, `QDateEdit`, `QTimeEdit`, `QCalendarWidget`, `QtfWidget` (custom painting/events, size hints from Fortran) |
 | Input helpers | `QDateTimeEdit`, validators (`QIntValidator`, `QDoubleValidator`, `QRegularExpressionValidator`), `QCompleter` |
-| Text | `QTextEdit`, `QPlainTextEdit`, `QTextBrowser` (help pages with links) |
+| Text | `QTextEdit`, `QPlainTextEdit`, `QTextBrowser` (help pages with links); Markdown in and out of a `QTextDocument`, with or without embedded HTML |
 | Code editors | `QtfPlainTextEdit` (a gutter for line numbers and markers, painting over the text, the visible lines and their geometry), `QTextDocument`, `QTextBlock`, `QTextCursor` (editing, selections, undo steps), `QtfSyntaxHighlighter` (highlighting done by Fortran, with state across lines), `QTextCharFormat`, extra selections |
-| Item views | `QTableWidget`, `QListWidget`, `QTreeWidget` (an integer or string stored with each item, `findData`); `QHeaderView` (resize modes, section sizes, sort indicator, movable sections); `QTableView` with `QtfTableModel`, `QListView` with `QtfListModel` and `QTreeView` with `QtfTreeModel` (cells come from Fortran on demand, so large arrays aren't copied; with icons, check boxes, tool tips, colors, alignment and bold/italic); `QSortFilterProxyModel`, `QtfSortFilterProxyModel` (rows filtered by Fortran), `QFileSystemModel`, `QFileIconProvider`, `QtfItemDelegate` (combo / spin-box cell editors, custom-painted cells) |
+| Item views | `QTableWidget`, `QListWidget`, `QTreeWidget` (an integer or string stored with each item, `findData`); `QHeaderView` (resize modes, section sizes, sort indicator, movable sections); `QTableView` with `QtfTableModel`, `QListView` with `QtfListModel` and `QTreeView` with `QtfTreeModel` (cells come from Fortran on demand, so large arrays aren't copied; with icons, check boxes, tool tips, colors, alignment and bold/italic); `QSortFilterProxyModel`, `QtfSortFilterProxyModel` (rows filtered by Fortran), `QFileSystemModel`, `QFileIconProvider`, `QtfItemDelegate` (combo / spin-box cell editors, custom-painted cells); `QModelIndex`, `QItemSelection` and `QItemSelectionModel` (select many rows in one step), widgets in cells, persistent editors |
 | Containers | `QTabWidget`, `QTabBar` (standalone, with an integer per tab), `QStackedWidget`, `QStackedLayout`, `QSplitter`, `QScrollArea`, `QGroupBox`, `QDockWidget`, `QToolBox`, `QMdiArea` |
 | Undo | `QUndoStack` (commands are Fortran slots), `QUndoView` |
 | Layouts | `QVBoxLayout`, `QHBoxLayout`, `QGridLayout`, `QFormLayout`, `QStackedLayout`, size policies |
@@ -112,11 +113,12 @@ are Qt's, so the [Qt documentation](https://doc.qt.io/qt-6/) applies directly.
 | Painting | `QPainter` (shapes, text, images, arcs and pies, clipping, transforms), `QPainterPath` (curves, boolean operations), `QLinearGradient`, `QRadialGradient`, `QConicalGradient`, `QTransform`, `QFontMetrics`, `QImage`, `QPixmap`, `QColor`, `QPen`, `QBrush`, `QFont` |
 | SVG | `QSvgRenderer` (draw SVG files or text, scaled, one element, as images and icons), `QSvgGenerator` (paint into an SVG file, e.g. to export a plot) |
 | Arrays as images | `QImage_fromArray` (a 2D Fortran array through a colormap: viridis, magma, inferno, plasma, coolwarm, gray; NaN transparent), `QImage_colorbar` |
+| Image memory | `QImage` pixels as a Fortran array pointer, images on a Fortran array's memory (both without a copy), pixel formats and conversion; encoding to and decoding from files or memory (`QImage%save`, `QImageReader`) |
 | Icons | `QIcon` (files, generated images or SVG), `QStyle_standardIcon`, file-type icons (`QFileIconProvider`), icons on actions, buttons, tabs, items and windows |
 | Events | `QMouseEvent`, `QKeyEvent`, `QWheelEvent`, `QResizeEvent`; on any widget: `QCloseEvent` (veto closing), `QContextMenuEvent`, enter/leave, focus in/out, show/hide, drag and drop; on any object (e.g. a `QWindow`): `QtfEventFilter` (input and drag-and-drop events can be consumed) |
 | Desktop | `QClipboard` (text, images, any data), `QToolTip_showText`, `QDesktopServices_openUrl` (web pages, mail, files in their default application), drag and drop (`QMimeData`, `QDropEvent`, `QDrag`; files from the desktop arrive as paths; rows and nodes dragged out of, reordered in and dropped on item views with Fortran models), cursors (per widget, override cursor), `QScreen` (size, available area, DPI, pixel ratio) |
 | Geometry and math | `QPoint`, `QPointF`, `QSize`, `QSizeF`, `QRect`, `QRectF`, `QLineF`, `QMargins`, `QVector2D`, `QVector3D`, `QVector4D`, `QQuaternion` (Euler angles, slerp, look-at rotations): plain Fortran types with Qt's methods and operators, taken and returned by widget geometry (`pos`, `size`, `geometry`, `mapToGlobal`, ...), painting, paths, transforms, events, screens, shader uniforms and `QMatrix4x4` (`rotate(quaternion)`, `matrix * vector`, `QVector3D_project`/`unproject`) |
-| OpenGL | `QtfOpenGLWidget`, `QOpenGLShaderProgram`, `QOpenGLBuffer`, `QOpenGLVertexArrayObject`, `QSurfaceFormat`, `QMatrix4x4`, and `glClear`, `glDrawArrays`, `glDrawElements`, ...; for external engines: `QWindow`, `QOpenGLContext`, `QWidget_createWindowContainer` |
+| OpenGL | `QtfOpenGLWidget`, `QOpenGLShaderProgram`, `QOpenGLBuffer`, `QOpenGLVertexArrayObject`, `QSurfaceFormat`, `QMatrix4x4`, and `glClear`, `glDrawArrays`, `glDrawElements`, ...; for external engines: `QWindow`, `QOpenGLContext`, `QWidget_createWindowContainer`; frameless windows: `QWindow%startSystemMove`/`startSystemResize` |
 
 ## Getting started
 
@@ -337,6 +339,22 @@ A few conventions to know (the full list is in [plans/plan.md](plans/plan.md)):
   plot. Draw the image scaled with `painter%drawImage(x, y, w, h, img)`, or show
   it in a label with `label%setPixmap(QPixmap_fromImage(img))`. Delete images
   and pixmaps you create.
+- **Pixels as arrays**: `call img%pixels(p)` points `p` at the image's own
+  memory, so nothing is copied. Use an `integer(c_int32_t)` pointer for the
+  32-bit formats, where `p(x + 1, y + 1)` is one pixel (`0xAARRGGBB`), or an
+  `integer(c_int8_t)` pointer for the bytes of any format. `p` is not
+  associated if the format doesn't fit, and is valid until the image is
+  deleted or replaced.
+
+  The other way round, an image can use your array's memory:
+
+  ```fortran
+  integer(c_int32_t), target :: buffer(640, 480)
+  img = QImage(c_loc(buffer), 640, 480, 4*640, QImage_Format_RGB32)   ! 4*640: bytes per row
+  ```
+
+  Drawing on `img` changes `buffer`, and changing `buffer` changes what `img`
+  shows. The array must outlive the image; `img%copy()` is independent of it.
 - **String lists** (header labels, combo and list items) are character arrays;
   trailing blanks are trimmed, e.g. `call table%setHorizontalHeaderLabels(['Name ', 'Value'])`.
   - **gfortran pitfall:** don't put a function result into a type-spec array
@@ -483,6 +501,35 @@ A few conventions to know (the full list is in [plans/plan.md](plans/plan.md)):
         ! ... move them before row drop%row() in your arrays, then model%refresh()
     end subroutine on_dropped
     ```
+- **Selecting many items**: collect the ranges in a `QItemSelection` and
+  apply them in one step, so the view updates and signals only once. A
+  `QModelIndex` names a cell; it is valid until the model changes.
+
+  ```fortran
+  sel = view%selectionModel()
+  items = QItemSelection()
+  do k = 1, size(rows)
+      i = model%index(rows(k))
+      call items%select(i, i)          ! a range: top left, bottom right
+  end do
+  call sel%select(items, ior(QItemSelectionModel_ClearAndSelect, QItemSelectionModel_Rows))
+  call items%delete()
+  ```
+
+  For a tree with a Fortran model, `view%nodeIndex(node)` gives a node's index.
+- **Spin box text**: a `textFromValue` slot of a `QDoubleSpinBox` changes how
+  the value is shown. The value itself keeps the precision of `setDecimals`:
+
+  ```fortran
+  subroutine short_text(value, text, data)
+      real(c_double), intent(in) :: value
+      character(len=:), allocatable, intent(inout) :: text   ! comes in as Qt's own text
+      class(*), intent(inout), optional :: data
+      character(len=30) :: s
+      write(s, '(F10.1)') value
+      text = trim(adjustl(s))
+  end subroutine short_text
+  ```
 - **Undo/redo**: a command is a text and an integer id of your choosing.
   `stack%push('Set value', id)` records it and immediately calls your
   `redoRequested(id)` slot, which performs it. `undo` calls your
@@ -552,6 +599,24 @@ A few conventions to know (the full list is in [plans/plan.md](plans/plan.md)):
   the output. Output comes as raw bytes. `write` and `closeWriteChannel`
   feed standard input, and `setProcessEnvironment` sets the environment
   (start from `QProcessEnvironment_systemEnvironment()`).
+- **Files and devices**: `QFile`, `QBuffer`, `QSaveFile`, `QProcess` and
+  `QNetworkReply` share the methods of `QIODevice`. Data is raw bytes in a
+  `character` string: nothing is trimmed or converted. Byte counts can be
+  default or 64-bit integers; results (`write`, `pos`, `size`, ...) are
+  `integer(c_long_long)`.
+
+  ```fortran
+  f = QFile('data.bin')
+  if (.not. f%open(QIODevice_ReadOnly)) stop 'cannot open data.bin'
+  ok = f%seek(offset)                             ! a 64-bit offset
+  header = f%read(16)                             ! at most 16 bytes
+  n = f%read(c_loc(x), 8*size(x))                 ! straight into an array; -1: error
+  call f%delete()                                 ! closes it too
+  ```
+
+  `QBuffer(bytes)` is a device that reads from memory. An empty `QBuffer()`
+  collects what is written to it, e.g. a PNG file:
+  `ok = img%save(buffer, 'PNG')`, then `buffer%data()`.
 - **Docks**: add dock widgets to a `QMainWindow`, then arrange them:
   `splitDockWidget(a, b, Qt_Vertical)` puts `b` below `a`,
   `tabifyDockWidget(a, b)` stacks them as tabs, and

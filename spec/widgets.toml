@@ -10,13 +10,15 @@ Indices (e.g. combo box items) are 0-based, as in Qt.
 """
 uses = [
     "use qt_c_util",
+    "use qt_c_core, only: qtf_free",
     "use qt_c_widgets",
     "use qt_core",
+    "use qt_core_classes",
     "use qt_gui_types",
     "use qt_gui",
     "use qt_geometry",
 ]
-handle_types = ["QPixmap", "QImage", "QIcon", "QPainter", "QTextCursor", "QPalette"]
+handle_types = ["QPixmap", "QImage", "QIcon", "QPainter", "QTextCursor", "QPalette", "QLocale"]
 functions = [
     { sig = "QToolTip_showText(x: int, y: int, text: string, widget: QWidget?)", cpp = "QToolTip::showText(QPoint({x}, {y}), {text}, {widget})", doc = "Show a tool tip with `text` at screen position (x, y) (e.g. from `w%mapToGlobal`), now; '' hides it. With `widget`, it hides when the mouse leaves that widget." },
     { sig = "QToolTip_hideText()", cpp = "QToolTip::hideText()", doc = "Hide the tool tip." },
@@ -41,10 +43,10 @@ cpp_includes = [
     "QStringListModel", "QUrl", "QFileInfo", "QValidator", "QDateTime",
     "QBrush", "QColor", "QCursor", "QDragEnterEvent", "QDragLeaveEvent", "QDragMoveEvent", "QDropEvent", "QFont",
     "QListView", "QPainter", "QScreen", "QStyleOptionViewItem", "map",
-    "QMimeData", "algorithm", "QStyleFactory", "QToolTip", "QStackedLayout", "QTabBar", "QAbstractScrollArea",
+    "QMimeData", "algorithm", "cmath", "QStyleFactory", "QToolTip", "QStackedLayout", "QTabBar", "QAbstractScrollArea",
     "QPalette",
     "QTextCursor", "QTextDocument", "QTextBlock", "QTextCharFormat", "QScrollBar",
-    "QFileIconProvider", "QTreeWidgetItemIterator",
+    "QFileIconProvider", "QTreeWidgetItemIterator", "QItemSelection", "QItemSelectionModel", "QLocale",
 ]
 
 cpp_prelude = """
@@ -1161,6 +1163,107 @@ static bool connect_proxy_filter(void *s, const qtf_slot &ref) {
     return true;
 }
 
+// QModelIndex is a value in Fortran: its row, column, internal id and model.
+// Rebuild one from them (createIndex is protected).
+struct QtfIndexMaker : public QAbstractItemModel {
+    static QModelIndex make(int row, int column, long long id, const QAbstractItemModel *model) {
+        QModelIndex (QAbstractItemModel::*create)(int, int, quintptr) const = &QtfIndexMaker::createIndex;
+        return model && row >= 0 && column >= 0 ? (model->*create)(row, column, quintptr(id)) : QModelIndex();
+    }
+};
+
+static void *qtf_index_model(const QModelIndex &i) { return const_cast<QAbstractItemModel *>(i.model()); }
+
+// A list of indexes as a malloc'd array (mirrors type(qtf_index_data) in qt_widgets).
+struct QtfIndexData {
+    int row, column;
+    long long id;
+    void *model;
+};
+
+static void *qtf_indexes_to_c(const QModelIndexList &list, int *len) {
+    *len = static_cast<int>(list.size());
+    auto *p = static_cast<QtfIndexData *>(std::malloc(sizeof(QtfIndexData) * (list.size() + 1)));
+    for (qsizetype k = 0; k < list.size(); ++k)
+        p[k] = {list[k].row(), list[k].column(), static_cast<long long>(list[k].internalId()), qtf_index_model(list[k])};
+    return p;
+}
+
+// QtfDoubleSpinBox: a QDoubleSpinBox whose textFromValue is a Fortran slot.
+// The slots change only what is shown. Typed text is a number in the widget's
+// locale or in the C locale (scientific notation too), and text that is just
+// what the slots made of the current value keeps that value, so a format that
+// shows fewer digits never loses precision.
+class QtfDoubleSpinBox : public QDoubleSpinBox {
+  public:
+    using QDoubleSpinBox::QDoubleSpinBox;
+    std::vector<qtf_slot> text_handlers;
+
+    QString textFromValue(double value) const override {
+        QString text = QDoubleSpinBox::textFromValue(value);
+        const std::vector<qtf_slot> targets = text_handlers;
+        for (const qtf_slot &h : targets) {
+            const QByteArray b = text.toUtf8();
+            qtf_args a{};
+            a.d[0] = value;
+            a.s = b.constData();
+            a.slen = static_cast<int32_t>(b.size());
+            a.p = &text;   // set by qtf_spin_set_text
+            qtf_emit(h, a);
+        }
+        return text;
+    }
+
+    double valueFromText(const QString &text) const override {
+        if (!custom()) return QDoubleSpinBox::valueFromText(text);
+        const QString t = stripped(text);
+        if (t == textFromValue(value()).trimmed()) return value();
+        double v = 0;
+        if (!number(t, &v)) return value();
+        return QString::number(v, 'f', decimals()).toDouble();   // as Qt rounds values
+    }
+
+    QValidator::State validate(QString &text, int &pos) const override {
+        if (!custom()) return QDoubleSpinBox::validate(text, pos);
+        const QString t = stripped(text);
+        if (t == textFromValue(value()).trimmed()) return QValidator::Acceptable;
+        double v = 0;
+        return number(t, &v) && v >= minimum() && v <= maximum() ? QValidator::Acceptable : QValidator::Intermediate;
+    }
+
+  private:
+    bool custom() const {
+        return std::any_of(text_handlers.begin(), text_handlers.end(), [](const qtf_slot &h) { return h->alive; });
+    }
+
+    // The text without the prefix and suffix.
+    QString stripped(QString t) const {
+        if (!prefix().isEmpty() && t.startsWith(prefix())) t.remove(0, prefix().size());
+        if (!suffix().isEmpty() && t.endsWith(suffix())) t.chop(suffix().size());
+        return t.trimmed();
+    }
+
+    bool number(const QString &t, double *v) const {
+        bool ok = false;
+        *v = locale().toDouble(t, &ok);
+        if (!ok) *v = QLocale::c().toDouble(t, &ok);
+        return ok && std::isfinite(*v);
+    }
+};
+
+// Called by a textFromValue slot's handler with the text the slot made.
+QTF_API void qtf_spin_set_text(void *text, const char *s, int len) { *as<QString>(text) = qtf_qstring(s, len); }
+
+// Attach a slot to a QtfDoubleSpinBox's textFromValue, and show the value with it.
+static bool connect_spin_text(void *s, const qtf_slot &ref) {
+    auto *b = dynamic_cast<QtfDoubleSpinBox *>(static_cast<QObject *>(s));
+    if (!b) return false;
+    b->text_handlers.push_back(ref);
+    b->setValue(b->value());   // shows the new text (the value stays)
+    b->updateGeometry();
+    return true;
+}
+
 // Item data: the integer stored with an item (-1 if none).
 static int qtf_item_int(const QVariant &v) {
     bool ok = false;
@@ -1389,6 +1492,12 @@ fortran_decls = '''
         procedure :: connect => qsignalfilterrow_connect
     end type QSignalFilterRow
 
+    !> The text a QDoubleSpinBox shows for a value: slots get (value, text) and may change `text`.
+    type, extends(QtfSignal), public :: QSignalTextFromValue
+    contains
+        procedure :: connect => qsignaltextfromvalue_connect
+    end type QSignalTextFromValue
+
     public :: QFontDialog_getFont
 '''
 
@@ -1442,6 +1551,15 @@ fortran_decls_after = '''
             type(QtfFilterRow), intent(in) :: row
             class(*), intent(inout), optional :: data
         end subroutine qt_slot_filter_row
+        !> Slot making the text a QDoubleSpinBox shows for `value` (QDoubleSpinBox%textFromValue).
+        !> `text` holds Qt's text (`decimals` digits, in the widget's locale); assign another to change it.
+        subroutine qt_slot_text_from_value(value, text, data)
+            import :: c_double
+            implicit none
+            real(c_double), intent(in) :: value
+            character(len=:), allocatable, intent(inout) :: text
+            class(*), intent(inout), optional :: data
+        end subroutine qt_slot_text_from_value
         !> Slot receiving a tree item.
         subroutine qt_slot_tree_item(item, data)
             import :: QTreeWidgetItem
@@ -1460,6 +1578,45 @@ fortran_decls_after = '''
     end interface
     public :: qt_slot_model_data, qt_slot_model_edit, qt_slot_tree_item, qt_slot_tree_item_int
     public :: qt_slot_paint_cell, qt_slot_mime_data, qt_slot_model_drop, qt_slot_filter_row
+    public :: qt_slot_text_from_value
+
+    !> Slot handler for QSignalTextFromValue.
+    type, extends(qt_slot_handler) :: text_from_value_handler
+        procedure(qt_slot_text_from_value), pointer, nopass :: f => null()
+    contains
+        procedure :: invoke => text_from_value_handler_invoke
+    end type text_from_value_handler
+
+    !> One item of a model, as `row()`, `column()` (0-based) and, in a tree, its
+    !> `parent()`. It is a plain value, so there is nothing to delete. Get one
+    !> from `model%index(row, column [, parent])`, `view%currentIndex()`,
+    !> `tree%indexFromItem(item)`, ... Use it right away: as in Qt, it is no
+    !> longer meaningful once rows are inserted, removed, sorted or filtered.
+    !> The default value is the invalid index (the root of a tree, or no item).
+    type, public :: QModelIndex
+        integer :: r = -1                      !! the row (use `row()`)
+        integer :: c = -1                      !! the column (use `column()`)
+        integer(c_long_long) :: id = 0         !! the model's own identification of the item
+        type(QAbstractItemModel) :: m          !! the model (use `model()`)
+    contains
+        procedure :: isValid => qmodelindex_isValid
+        procedure :: row => qmodelindex_row
+        procedure :: column => qmodelindex_column
+        procedure :: model => qmodelindex_model
+        procedure :: parent => qmodelindex_parent
+        procedure :: sibling => qmodelindex_sibling
+        procedure :: data => qmodelindex_data
+        procedure, private :: qmodelindex_eq, qmodelindex_ne
+        generic :: operator(==) => qmodelindex_eq
+        generic :: operator(/=) => qmodelindex_ne
+    end type QModelIndex
+
+    !> An index as the shim returns it in lists (mirrors `struct QtfIndexData`).
+    type, bind(C) :: qtf_index_data
+        integer(c_int) :: row, column
+        integer(c_long_long) :: id
+        type(c_ptr) :: model
+    end type qtf_index_data
 
     !> Slot handler for QSignalFilterRow.
     type, extends(qt_slot_handler) :: filter_row_handler
@@ -1737,6 +1894,129 @@ fortran_procedures = '''
         end if
     end subroutine tree_item_int_handler_invoke
 
+    !> Connect a slot (with optional user data) to this signal.
+    subroutine qsignaltextfromvalue_connect(self, slot, data, connection)
+        class(QSignalTextFromValue), intent(in) :: self
+        procedure(qt_slot_text_from_value) :: slot
+        class(*), intent(inout), target, optional :: data
+        type(QMetaObject_Connection), intent(out), optional :: connection   !! to disconnect it later
+        type(text_from_value_handler) :: h
+        h%f => slot
+        call qt_connect_handler(self, h, data, connection)
+    end subroutine qsignaltextfromvalue_connect
+
+    !> Call the slot with (value, text) and hand the text back to the spin box.
+    subroutine text_from_value_handler_invoke(self, args, data)
+        class(text_from_value_handler), intent(in) :: self
+        type(qtf_args), intent(in) :: args
+        class(*), pointer, intent(in) :: data
+        character(len=:), allocatable :: text
+        text = qtf_string(args%s, args%slen)
+        if (associated(data)) then
+            call self%f(args%d(1), text, data)
+        else
+            call self%f(args%d(1), text)
+        end if
+        if (allocated(text)) call qtf_spin_set_text(args%p, text, len(text, c_int))
+    end subroutine text_from_value_handler_invoke
+
+    !> True if the index refers to an item (its model exists, and it has a row and a column).
+    logical function qmodelindex_isValid(self)
+        class(QModelIndex), intent(in) :: self
+        qmodelindex_isValid = self%r >= 0 .and. self%c >= 0 .and. .not. self%m%isNull()
+    end function qmodelindex_isValid
+
+    !> The row under the parent (0-based; -1 if invalid).
+    integer function qmodelindex_row(self)
+        class(QModelIndex), intent(in) :: self
+        qmodelindex_row = self%r
+    end function qmodelindex_row
+
+    !> The column (0-based; -1 if invalid).
+    integer function qmodelindex_column(self)
+        class(QModelIndex), intent(in) :: self
+        qmodelindex_column = self%c
+    end function qmodelindex_column
+
+    !> The model (a null handle if invalid).
+    function qmodelindex_model(self) result(model)
+        class(QModelIndex), intent(in) :: self
+        type(QAbstractItemModel) :: model
+        model = self%m
+    end function qmodelindex_model
+
+    !> The index of the parent item (invalid for a top-level item).
+    function qmodelindex_parent(self) result(res)
+        class(QModelIndex), intent(in) :: self
+        type(QModelIndex) :: res
+        if (self%isValid()) res = self%m%parentIndex(self)
+    end function qmodelindex_parent
+
+    !> The item at another row and column under the same parent (invalid if there is none).
+    function qmodelindex_sibling(self, row, column) result(res)
+        class(QModelIndex), intent(in) :: self
+        integer, intent(in) :: row, column
+        type(QModelIndex) :: res
+        if (self%isValid()) res = self%m%index(row, column, self%parent())
+    end function qmodelindex_sibling
+
+    !> The item's data in a role, as text (default: Qt_DisplayRole, the text shown; '' if invalid).
+    function qmodelindex_data(self, role) result(res)
+        class(QModelIndex), intent(in) :: self
+        integer, intent(in), optional :: role
+        character(len=:), allocatable :: res
+        if (.not. self%isValid()) then
+            res = ''
+        else
+            res = self%m%data(self, role)
+        end if
+    end function qmodelindex_data
+
+    !> True if two indexes refer to the same item (all invalid indexes are equal).
+    logical function qmodelindex_eq(a, b)
+        class(QModelIndex), intent(in) :: a
+        type(QModelIndex), intent(in) :: b
+        if (a%isValid() .and. b%isValid()) then
+            qmodelindex_eq = a%r == b%r .and. a%c == b%c .and. a%id == b%id .and. c_associated(a%m%ptr, b%m%ptr)
+        else
+            qmodelindex_eq = a%isValid() .eqv. b%isValid()
+        end if
+    end function qmodelindex_eq
+
+    !> True if two indexes refer to different items.
+    logical function qmodelindex_ne(a, b)
+        class(QModelIndex), intent(in) :: a
+        type(QModelIndex), intent(in) :: b
+        qmodelindex_ne = .not. a == b
+    end function qmodelindex_ne
+
+    !> Convert a malloc'd array of `n` indexes returned by the shim, then free it.
+    function qtf_take_indexes(p, n) result(list)
+        type(c_ptr), intent(in) :: p
+        integer(c_int), intent(in) :: n
+        type(QModelIndex), allocatable :: list(:)
+        type(qtf_index_data), pointer :: buf(:)
+        integer :: i
+        allocate(list(n))
+        if (n > 0) then
+            call c_f_pointer(p, buf, [n])
+            do i = 1, n
+                list(i)%r = int(buf(i)%row)
+                list(i)%c = int(buf(i)%column)
+                list(i)%id = buf(i)%id
+                if (i > 1) then
+                    ! usually all in one model
+                    if (c_associated(buf(i)%model, list(i - 1)%m%ptr)) then
+                        list(i)%m = list(i - 1)%m
+                        cycle
+                    end if
+                end if
+                call list(i)%m%attach(buf(i)%model)
+            end do
+        end if
+        call qtf_free(p)
+    end function qtf_take_indexes
+
     !> Modal font chooser; returns the chosen font, or the initial one if
     !> cancelled (then `ok` is false).
     function QFontDialog_getFont(initial, title, ok, parent) result(font)
@@ -1766,6 +2046,12 @@ fortran_procedures = '''
 '''
 
 # Value types passed to and returned from C++ field by field
+[value_types.QModelIndex]
+fields = ["r: int", "c: int", "id: int64", "m: QAbstractItemModel"]
+cpp = "QtfIndexMaker::make({r}, {c}, {id}, {m})"
+out = { r = "{v}.row()", c = "{v}.column()", id = "static_cast<long long>({v}.internalId())", m = "qtf_index_model({v})" }
+list = { cpp = "qtf_indexes_to_c", fortran = "qtf_take_indexes" }
+
 [value_types.QPointF]
 fields = ["x: double", "y: double"]
 cpp = "QPointF({x}, {y})"
@@ -1834,6 +2120,15 @@ values = [
     "Qt_DisplayRole = 0", "Qt_DecorationRole = 1", "Qt_EditRole = 2", "Qt_ToolTipRole = 3",
     "Qt_StatusTipRole = 4", "Qt_FontRole = 6", "Qt_TextAlignmentRole = 7", "Qt_BackgroundRole = 8",
     "Qt_ForegroundRole = 9", "Qt_CheckStateRole = 10",
+]
+
+[[enum]]
+doc = "QItemSelectionModel::SelectionFlag (combine with ior, e.g. ior(QItemSelectionModel_ClearAndSelect, QItemSelectionModel_Rows))"
+values = [
+    "QItemSelectionModel_NoUpdate = 0", "QItemSelectionModel_Clear = 1", "QItemSelectionModel_Select = 2",
+    "QItemSelectionModel_Deselect = 4", "QItemSelectionModel_Toggle = 8", "QItemSelectionModel_Current = 16",
+    "QItemSelectionModel_Rows = 32", "QItemSelectionModel_Columns = 64", "QItemSelectionModel_SelectCurrent = 18",
+    "QItemSelectionModel_ToggleCurrent = 24", "QItemSelectionModel_ClearAndSelect = 3",
 ]
 
 [[enum]]
@@ -2141,6 +2436,7 @@ methods = [
     "static activeModalWidget() -> QWidget -- The active modal dialog (null if none).",
     { sig = "static setAttribute(attribute: Qt::ApplicationAttribute, on: bool = .true.)", cpp = "QCoreApplication::setAttribute(Qt::ApplicationAttribute({attribute}), {on})", doc = "Set an application attribute (a Qt_AA_* constant); some must be set before the application is created." },
     { sig = "static testAttribute(attribute: Qt::ApplicationAttribute) -> bool", cpp = "QCoreApplication::testAttribute(Qt::ApplicationAttribute({attribute}))", doc = "True if an application attribute is set." },
+    "static startDragDistance() -> int -- How far the mouse must move with the button pressed (in pixels, `manhattanLength` of the distance) before a drag starts: compare it in a mouseMoveEvent slot before calling `drag%exec`.",
     "static setOrganizationName(name: string) -- Set the organization name (used by QSettings to find the settings).",
     "static organizationName() -> string -- The organization name.",
     "static setOrganizationDomain(domain: string) -- Set the organization's Internet domain (used by QSettings on macOS).",
@@ -2234,6 +2530,9 @@ methods = [
     "screen() -> QScreen -- The screen the widget is on.",
     "devicePixelRatio() -> double -- Physical pixels per logical pixel of the widget's screen (2 on a typical HiDPI display).",
     { sig = "static createWindowContainer(window: QWindow, parent: QWidget?) -> QWidget", doc = "A widget that embeds `window` (e.g. an OpenGL QWindow rendered by an external engine) in a widget layout; the container takes ownership of the window." },
+    { sig = "windowHandle() -> QWindow", doc = "The native window of a top-level widget, e.g. for `startSystemMove`. A null handle (`isNull()`) before the window is first shown, and for widgets inside a window (use the window's)." },
+    { sig = "locale() -> QLocale", cpp = "new QLocale({self}->locale())", doc = "The locale the widget shows and reads numbers and dates with (delete it when done)." },
+    { sig = "setLocale(locale: QLocale)", cpp = "{self}->setLocale(*{locale})", doc = "Use `locale` (copied) for the widget and its children, e.g. `QLocale_c()` for a '.' as the decimal point everywhere." },
     "showMaximized() -- Show the window maximized.",
     "showMinimized() -- Show the window minimized (iconified).",
     "showNormal() -- Show the window at its normal size (after maximized, minimized or full screen).",
@@ -2526,9 +2825,29 @@ methods = [
 [[class]]
 name = "QDoubleSpinBox"
 base = "QWidget"
-doc = "Spin box for real values (`real(c_double)`, i.e. real64)."
+doc = """
+Spin box for real values (`real(c_double)`, i.e. real64).
+
+To format the number yourself, connect a slot to `textFromValue`; the value
+keeps its precision (`setDecimals`), whatever is shown:
+
+    subroutine short_text(value, text, data)      ! '1.5' instead of '1.500000'
+        real(c_double), intent(in) :: value
+        character(len=:), allocatable, intent(inout) :: text
+        class(*), intent(inout), optional :: data
+        do while (index(text, '.') > 0 .and. scan(text(len(text):), '0.') > 0)
+            text = text(:len(text) - 1)
+        end do
+    end subroutine short_text
+
+The user can then type any number in the widget's locale or with a '.' as the
+decimal point, in scientific notation too."""
 ctor = "(parent: QWidget?) -- Create a spin box for real values (range 0..99.99)."
-signals = ["valueChanged: double -- The value changed."]
+cpp_ctor = "new QtfDoubleSpinBox({parent})"
+signals = [
+    "valueChanged: double -- The value changed.",
+    { sig = "textFromValue: custom", fortran_type = "QSignalTextFromValue", connector = "connect_spin_text", doc = "Make the text shown for a value: slots get (value, text), with Qt's text (without prefix and suffix), and may change `text`. The value does not change. Slots are called often: keep them simple." },
+]
 methods = [
     "setRange(minimum: double, maximum: double) -- Set the allowed range.",
     "minimum() -> double -- The smallest allowed value.",
@@ -2541,6 +2860,8 @@ methods = [
     "decimals() -> int -- Number of decimals shown.",
     "setPrefix(prefix: string) -- Text shown before the value.",
     "setSuffix(suffix: string) -- Text shown after the value.",
+    "cleanText() -> string -- The number as shown, without prefix and suffix.",
+    { sig = "interpretText()", doc = "Take the text in the editor as the value now (as pressing Enter does)." },
 ]
 
 [[class]]
@@ -2863,9 +3184,84 @@ methods = [
 name = "QAbstractItemModel"
 doc = "Base of the item models (QtfTableModel, QtfTreeModel, QSortFilterProxyModel, QFileSystemModel)."
 methods = [
-    { sig = "rowCount() -> int", cpp = "{self}->rowCount()", doc = "Number of (top-level) rows." },
-    { sig = "columnCount() -> int", cpp = "{self}->columnCount()", doc = "Number of columns." },
+    { sig = "rowCount(parent: QModelIndex = QModelIndex()) -> int", cpp = "{self}->rowCount({parent})", doc = "Number of rows under `parent` (default: top-level rows)." },
+    { sig = "columnCount(parent: QModelIndex = QModelIndex()) -> int", cpp = "{self}->columnCount({parent})", doc = "Number of columns." },
+    { sig = "index(row: int, column: int = 0, parent: QModelIndex = QModelIndex()) -> QModelIndex", cpp = "{self}->index({row}, {column}, {parent})", doc = "The item at a row and column (0-based) under `parent` (default: top level); not valid if there is none." },
+    { sig = "parentIndex(index: QModelIndex) -> QModelIndex", cpp = "{self}->parent({index})", doc = "The parent of an item (Qt's QAbstractItemModel::parent(index); not valid for a top-level item)." },
+    { sig = "data(index: QModelIndex, role: int = Qt_DisplayRole) -> string", cpp = "{self}->data({index}, {role}).toString()", doc = "An item's data in a role, as text (default: the text shown)." },
     { sig = "isDragSource(data: QMimeData) -> bool", cpp = "qtf_items_from({data}, static_cast<const QAbstractItemModel *>({self}))", doc = "True if `data` holds items dragged from this model (a QtfTableModel, QtfListModel or QtfTreeModel; through a proxy, the source model): then `data%items()` are its rows or nodes." },
+]
+
+[[class]]
+name = "QItemSelection"
+handle = true
+doc = """
+Items of a model to select together: rectangles of cells, each from a top-left
+to a bottom-right QModelIndex. Selecting many rows this way, with one call of
+`selectionModel%select`, updates the view and emits `selectionChanged` only
+once:
+
+    model = table%model()
+    selection = QItemSelection()
+    do i = 1, size(rows)
+        call selection%select(model%index(rows(i)), model%index(rows(i)))
+    end do
+    sel = table%selectionModel()
+    call sel%select(selection, ior(QItemSelectionModel_ClearAndSelect, QItemSelectionModel_Rows))
+    call selection%delete()"""
+ctors = [
+    { sig = "()", name = "new", doc = "An empty selection." },
+    { sig = "(topLeft: QModelIndex, bottomRight: QModelIndex)", name = "fromRange", doc = "The rectangle of cells between two items (of one parent)." },
+]
+methods = [
+    "select(topLeft: QModelIndex, bottomRight: QModelIndex) -- Add the rectangle of cells between two items (of one parent).",
+    { sig = "merge(other: QItemSelection, command: QItemSelectionModel::SelectionFlags)", cpp = "{self}->merge(*{other}, {command})", doc = "Combine with another selection: QItemSelectionModel_Select, _Deselect or _Toggle its items." },
+    "contains(index: QModelIndex) -> bool -- True if the item is in the selection.",
+    { sig = "count() -> int", cpp = "int({self}->size())", doc = "The number of rectangles." },
+    "isEmpty() -> bool -- True if nothing is in the selection.",
+    "clear() -- Remove everything.",
+    "indexes() -> QModelIndex[] -- All items in the selection.",
+]
+cpp = """
+// Release a selection.
+QTF_API void qtf_qitemselection_delete(void *self) { delete as<QItemSelection>(self); }
+"""
+fortran_bindings = "procedure :: delete => qitemselection_delete"
+fortran_procedures = """
+    !> Release the selection (what is selected in a view does not change).
+    subroutine qitemselection_delete(self)
+        class(QItemSelection), intent(inout) :: self
+        if (c_associated(self%ptr)) call qtf_qitemselection_delete(self%ptr)
+        self%ptr = c_null_ptr
+    end subroutine qitemselection_delete
+"""
+
+[[class]]
+name = "QItemSelectionModel"
+doc = """
+What is selected in a view, and its current item (`view%selectionModel()`).
+`select` takes one item or a QItemSelection of many, and says with
+QItemSelectionModel_* flags what to do: _Select, _Deselect, _Toggle or
+_ClearAndSelect, with _Rows or _Columns to extend it to whole rows or columns."""
+ctor = "(model: QAbstractItemModel, parent: QObject?) -- A selection of items of `model` (views make their own)."
+signals = [
+    { sig = "selectionChanged: custom", fortran_type = "QSignal", lambda = "const QItemSelection &, const QItemSelection &", emit = "qtf_emit(ref)", doc = "The selection changed (see `selectedIndexes`, `selectedRows`)." },
+    { sig = "currentChanged: custom", fortran_type = "QSignalInt4", lambda = "const QModelIndex &a, const QModelIndex &b", emit = "qtf_emit_ints(ref, {a.row(), a.column(), b.row(), b.column()})", doc = "The current item changed: (row, column, previousRow, previousColumn), -1 for none." },
+]
+methods = [
+    { sig = "selectItems(selection: QItemSelection, command: QItemSelectionModel::SelectionFlags)", fortran_name = "select", cpp = "{self}->select(*{selection}, {command})", doc = "Select (deselect, toggle) many items at once." },
+    { sig = "selectIndex(index: QModelIndex, command: QItemSelectionModel::SelectionFlags)", fortran_name = "select", cpp = "{self}->select({index}, {command})", doc = "Select (deselect, toggle) one item (with QItemSelectionModel_Rows: its row)." },
+    { sig = "setCurrentIndex(index: QModelIndex, command: QItemSelectionModel::SelectionFlags)", cpp = "{self}->setCurrentIndex({index}, {command})", doc = "Make an item current, and change the selection with it (QItemSelectionModel_NoUpdate: leave the selection alone)." },
+    "currentIndex() -> QModelIndex -- The current item (not valid if none).",
+    "clearSelection() -- Deselect everything (the current item stays).",
+    { sig = "clearAll()", fortran_name = "clear", cpp = "{self}->clear()", doc = "Deselect everything, and leave no current item." },
+    "hasSelection() -> bool -- True if something is selected.",
+    "isSelected(index: QModelIndex) -> bool -- True if the item is selected.",
+    { sig = "isRowSelected(row: int, parent: QModelIndex = QModelIndex()) -> bool", doc = "True if all (selectable) items of a row are selected." },
+    { sig = "selection() -> QItemSelection", cpp = "new QItemSelection({self}->selection())", doc = "The selection (a copy: delete it when done)." },
+    "selectedIndexes() -> QModelIndex[] -- All selected items.",
+    "selectedRows(column: int = 0) -> QModelIndex[] -- The items in `column` of the rows that are selected entirely.",
+    { sig = "model() -> QAbstractItemModel", doc = "The model whose items are selected." },
 ]
 
 [[class]]
@@ -3007,6 +3403,16 @@ signals = [
 ]
 methods = [
     "setModel(model: QAbstractItemModel) -- Show `model` (the view does not take ownership). Not for the item widgets (QTableWidget, ...), which have their own model.",
+    { sig = "model() -> QAbstractItemModel", doc = "The model shown (also the item widgets' own: e.g. `m = table%model()`, then `m%index(row, column)`)." },
+    "selectionModel() -> QItemSelectionModel -- What is selected, e.g. to select many rows at once (a null handle if the view has no model).",
+    "selectAll() -- Select everything (as the selection mode allows).",
+    "currentIndex() -> QModelIndex -- The current item (not valid if none).",
+    "setCurrentIndex(index: QModelIndex) -- Make an item current (selecting it, as the selection mode says).",
+    "indexWidget(index: QModelIndex) -> QWidget -- The widget shown in an item's place (`setIndexWidget`, or a persistent editor; a null handle if none).",
+    "setIndexWidget(index: QModelIndex, widget: QWidget?) -- Show `widget` in an item's place (the view takes ownership; no argument: remove it).",
+    { sig = "openPersistentEditorAt(index: QModelIndex)", fortran_name = "openPersistentEditor", cpp = "{self}->openPersistentEditor({index})", doc = "Open an editor on an item that stays open until `closePersistentEditor`." },
+    { sig = "closePersistentEditorAt(index: QModelIndex)", fortran_name = "closePersistentEditor", cpp = "{self}->closePersistentEditor({index})", doc = "Close an item's persistent editor." },
+    { sig = "isPersistentEditorOpenAt(index: QModelIndex) -> bool", fortran_name = "isPersistentEditorOpen", cpp = "{self}->isPersistentEditorOpen({index})", doc = "True if an item has a persistent editor." },
     "setItemDelegate(delegate: QtfItemDelegate) -- Edit every cell with `delegate`.",
     "setItemDelegateForColumn(column: int, delegate: QtfItemDelegate) -- Edit the cells of one column with `delegate`.",
     { sig = "edit(row: int, column: int)", cpp = "if ({self}->model()) {self}->edit({self}->model()->index({row}, {column}))", doc = "Start editing a (top-level) cell, as a double click would." },
@@ -3168,6 +3574,7 @@ methods = [
     { sig = "expandNode(node: int)", cpp = "{self}->expand(qtf_node_index({self}, {node}))", doc = "Expand a node." },
     { sig = "collapseNode(node: int)", cpp = "{self}->collapse(qtf_node_index({self}, {node}))", doc = "Collapse a node." },
     { sig = "isNodeExpanded(node: int) -> bool", cpp = "{self}->isExpanded(qtf_node_index({self}, {node}))", doc = "True if the node is expanded." },
+    { sig = "nodeIndex(node: int) -> QModelIndex", cpp = "qtf_node_index({self}, {node})", doc = "The item of a QtfTreeModel's node in this view (through any proxy; not valid if it is not shown), e.g. for a QItemSelection." },
     { sig = "scrollToNode(node: int)", cpp = "{self}->scrollTo(qtf_node_index({self}, {node}))", doc = "Scroll so that the node is visible (expanding its parents)." },
     { sig = "currentFilePath() -> string", cpp = "qtf_file_path({self}->currentIndex())", doc = "The path of the current file of a QFileSystemModel (empty if none)." },
     { sig = "setCurrentFile(path: string)", cpp = "qtf_set_current_file({self}, {path})", doc = "Make the file `path` of the QFileSystemModel current." },
@@ -3455,6 +3862,12 @@ methods = [
     "removeColumn(column: int) -- Remove a column.",
     "setSortingEnabled(enable: bool) -- Let the user sort by clicking a column title.",
     "sortItems(column: int, order: Qt::SortOrder = Qt_AscendingOrder) -- Sort the rows by a column.",
+    "cellWidget(row: int, column: int) -> QWidget -- The widget shown in a cell (a null handle if none).",
+    "setCellWidget(row: int, column: int, widget: QWidget) -- Show a widget in a cell, e.g. a combo box or a progress bar (the table takes ownership).",
+    "removeCellWidget(row: int, column: int) -- Remove (and delete) the widget of a cell.",
+    { sig = "openPersistentEditorItem(item: QTableWidgetItem)", fortran_name = "openPersistentEditor", cpp = "{self}->openPersistentEditor({item})", doc = "Open an editor on a cell that stays open until `closePersistentEditor`." },
+    { sig = "closePersistentEditorItem(item: QTableWidgetItem)", fortran_name = "closePersistentEditor", cpp = "{self}->closePersistentEditor({item})", doc = "Close a cell's persistent editor." },
+    { sig = "isPersistentEditorOpenItem(item: QTableWidgetItem) -> bool", fortran_name = "isPersistentEditorOpen", cpp = "{self}->isPersistentEditorOpen({item})", doc = "True if a cell has a persistent editor." },
     { sig = "findData(value: int) -> QTableWidgetItem", cpp = "qtf_find_table_data({self}, {value})", doc = "The first item (by row, then column) whose integer data (`item%setData`) is `value` (null if none)." },
 ]
 
@@ -3546,6 +3959,7 @@ signals = [
     { sig = "currentItemChanged: custom", fortran_type = "QSignalTreeItem", lambda = "QTreeWidgetItem *current, QTreeWidgetItem *", emit = "qtf_emit_ptr(ref, current)", doc = "The current item changed: the new current item (may be null)." },
     { sig = "itemExpanded: custom", fortran_type = "QSignalTreeItem", lambda = "QTreeWidgetItem *item", emit = "qtf_emit_ptr(ref, item)", doc = "An item was expanded." },
     { sig = "itemCollapsed: custom", fortran_type = "QSignalTreeItem", lambda = "QTreeWidgetItem *item", emit = "qtf_emit_ptr(ref, item)", doc = "An item was collapsed." },
+    "itemSelectionChanged: void -- The selection changed (see `selectedItems`).",
 ]
 methods = [
     "header() -> QHeaderView -- The column titles.",
@@ -3558,6 +3972,9 @@ methods = [
     "topLevelItem(index: int) -> QTreeWidgetItem -- A top-level item (0-based; null if out of range).",
     "currentItem() -> QTreeWidgetItem -- The current item (null if none).",
     "setCurrentItem(item: QTreeWidgetItem) -- Make `item` the current item.",
+    "selectedItems() -> QTreeWidgetItem[] -- The selected items (in no particular order).",
+    "indexFromItem(item: QTreeWidgetItem, column: int = 0) -> QModelIndex -- The model index of an item, e.g. for a QItemSelection.",
+    "itemFromIndex(index: QModelIndex) -> QTreeWidgetItem -- The item of a model index (null if none).",
     "clear() -- Remove (and delete) all items.",
     "expandAll() -- Expand every item.",
     "collapseAll() -- Collapse every item.",
@@ -3589,6 +4006,7 @@ methods = [
     "toHtml() -> string -- The contents as HTML.",
     "setMarkdown(markdown: string) -- Replace the contents with Markdown.",
     "toMarkdown() -> string -- The contents as Markdown.",
+    "document() -> QTextDocument -- The text document (owned by the editor), e.g. for its `setMarkdown` with QTextDocument_MarkdownNoHTML.",
     "append(text: string) -- Append a paragraph.",
     "insertPlainText(text: string) -- Insert text at the cursor.",
     "clear() -- Delete all text.",

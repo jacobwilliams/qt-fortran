@@ -40,146 +40,150 @@ module qt_c_widgets
     integer(c_int), parameter, public :: QTF_SIG_QLINEEDIT_EDITINGFINISHED = 1029
     integer(c_int), parameter, public :: QTF_SIG_QSPINBOX_VALUECHANGED = 1030
     integer(c_int), parameter, public :: QTF_SIG_QDOUBLESPINBOX_VALUECHANGED = 1031
-    integer(c_int), parameter, public :: QTF_SIG_QABSTRACTSLIDER_VALUECHANGED = 1032
-    integer(c_int), parameter, public :: QTF_SIG_QABSTRACTSLIDER_SLIDERMOVED = 1033
-    integer(c_int), parameter, public :: QTF_SIG_QABSTRACTSLIDER_SLIDERPRESSED = 1034
-    integer(c_int), parameter, public :: QTF_SIG_QABSTRACTSLIDER_SLIDERRELEASED = 1035
-    integer(c_int), parameter, public :: QTF_SIG_QSCROLLBAR_RANGECHANGED = 1036
-    integer(c_int), parameter, public :: QTF_SIG_QCOMBOBOX_CURRENTINDEXCHANGED = 1037
-    integer(c_int), parameter, public :: QTF_SIG_QCOMBOBOX_CURRENTTEXTCHANGED = 1038
-    integer(c_int), parameter, public :: QTF_SIG_QCOMBOBOX_ACTIVATED = 1039
-    integer(c_int), parameter, public :: QTF_SIG_QSTACKEDLAYOUT_CURRENTCHANGED = 1040
-    integer(c_int), parameter, public :: QTF_SIG_QSTACKEDLAYOUT_WIDGETREMOVED = 1041
-    integer(c_int), parameter, public :: QTF_SIG_QDIALOG_ACCEPTED = 1042
-    integer(c_int), parameter, public :: QTF_SIG_QDIALOG_REJECTED = 1043
-    integer(c_int), parameter, public :: QTF_SIG_QDIALOG_FINISHED = 1044
-    integer(c_int), parameter, public :: QTF_SIG_QTFTABLEMODEL_DATAREQUESTED = 1045
-    integer(c_int), parameter, public :: QTF_SIG_QTFTABLEMODEL_DATAEDITED = 1046
-    integer(c_int), parameter, public :: QTF_SIG_QTFTABLEMODEL_SORTREQUESTED = 1047
-    integer(c_int), parameter, public :: QTF_SIG_QTFTABLEMODEL_CHECKCHANGED = 1048
-    integer(c_int), parameter, public :: QTF_SIG_QTFTABLEMODEL_DRAGSTARTED = 1049
-    integer(c_int), parameter, public :: QTF_SIG_QTFTABLEMODEL_DROPPED = 1050
-    integer(c_int), parameter, public :: QTF_SIG_QABSTRACTITEMVIEW_CLICKED = 1051
-    integer(c_int), parameter, public :: QTF_SIG_QABSTRACTITEMVIEW_DOUBLECLICKED = 1052
-    integer(c_int), parameter, public :: QTF_SIG_QABSTRACTITEMVIEW_ACTIVATED = 1053
-    integer(c_int), parameter, public :: QTF_SIG_QHEADERVIEW_SECTIONCLICKED = 1054
-    integer(c_int), parameter, public :: QTF_SIG_QHEADERVIEW_SECTIONDOUBLECLICKED = 1055
-    integer(c_int), parameter, public :: QTF_SIG_QHEADERVIEW_SECTIONRESIZED = 1056
-    integer(c_int), parameter, public :: QTF_SIG_QHEADERVIEW_SECTIONMOVED = 1057
-    integer(c_int), parameter, public :: QTF_SIG_QHEADERVIEW_SORTINDICATORCHANGED = 1058
-    integer(c_int), parameter, public :: QTF_SIG_QTREEVIEW_NODECLICKED = 1059
-    integer(c_int), parameter, public :: QTF_SIG_QTREEVIEW_NODEACTIVATED = 1060
-    integer(c_int), parameter, public :: QTF_SIG_QTREEVIEW_CURRENTNODECHANGED = 1061
-    integer(c_int), parameter, public :: QTF_SIG_QTREEVIEW_CURRENTFILECHANGED = 1062
-    integer(c_int), parameter, public :: QTF_SIG_QTREEVIEW_FILEACTIVATED = 1063
-    integer(c_int), parameter, public :: QTF_SIG_QTREEVIEW_EXPANDEDNODE = 1064
-    integer(c_int), parameter, public :: QTF_SIG_QTREEVIEW_COLLAPSEDNODE = 1065
-    integer(c_int), parameter, public :: QTF_SIG_QTFTREEMODEL_DATAREQUESTED = 1066
-    integer(c_int), parameter, public :: QTF_SIG_QTFTREEMODEL_DATAEDITED = 1067
-    integer(c_int), parameter, public :: QTF_SIG_QTFTREEMODEL_CHECKCHANGED = 1068
-    integer(c_int), parameter, public :: QTF_SIG_QTFTREEMODEL_DRAGSTARTED = 1069
-    integer(c_int), parameter, public :: QTF_SIG_QTFTREEMODEL_DROPPED = 1070
-    integer(c_int), parameter, public :: QTF_SIG_QTFSORTFILTERPROXYMODEL_FILTERACCEPTSROW = 1071
-    integer(c_int), parameter, public :: QTF_SIG_QFILESYSTEMMODEL_DIRECTORYLOADED = 1072
-    integer(c_int), parameter, public :: QTF_SIG_QFILESYSTEMMODEL_ROOTPATHCHANGED = 1073
-    integer(c_int), parameter, public :: QTF_SIG_QTFITEMDELEGATE_PAINTCELL = 1074
-    integer(c_int), parameter, public :: QTF_SIG_QTABLEWIDGET_CELLCLICKED = 1075
-    integer(c_int), parameter, public :: QTF_SIG_QTABLEWIDGET_CELLDOUBLECLICKED = 1076
-    integer(c_int), parameter, public :: QTF_SIG_QTABLEWIDGET_CELLCHANGED = 1077
-    integer(c_int), parameter, public :: QTF_SIG_QTABLEWIDGET_CURRENTCELLCHANGED = 1078
-    integer(c_int), parameter, public :: QTF_SIG_QLISTWIDGET_CURRENTROWCHANGED = 1079
-    integer(c_int), parameter, public :: QTF_SIG_QLISTWIDGET_CURRENTTEXTCHANGED = 1080
-    integer(c_int), parameter, public :: QTF_SIG_QLISTWIDGET_ITEMDOUBLECLICKED = 1081
-    integer(c_int), parameter, public :: QTF_SIG_QTREEWIDGET_ITEMCLICKED = 1082
-    integer(c_int), parameter, public :: QTF_SIG_QTREEWIDGET_ITEMDOUBLECLICKED = 1083
-    integer(c_int), parameter, public :: QTF_SIG_QTREEWIDGET_ITEMCHANGED = 1084
-    integer(c_int), parameter, public :: QTF_SIG_QTREEWIDGET_CURRENTITEMCHANGED = 1085
-    integer(c_int), parameter, public :: QTF_SIG_QTREEWIDGET_ITEMEXPANDED = 1086
-    integer(c_int), parameter, public :: QTF_SIG_QTREEWIDGET_ITEMCOLLAPSED = 1087
-    integer(c_int), parameter, public :: QTF_SIG_QTEXTEDIT_TEXTCHANGED = 1088
-    integer(c_int), parameter, public :: QTF_SIG_QPLAINTEXTEDIT_TEXTCHANGED = 1089
-    integer(c_int), parameter, public :: QTF_SIG_QPLAINTEXTEDIT_CURSORPOSITIONCHANGED = 1090
-    integer(c_int), parameter, public :: QTF_SIG_QPLAINTEXTEDIT_SELECTIONCHANGED = 1091
-    integer(c_int), parameter, public :: QTF_SIG_QPLAINTEXTEDIT_BLOCKCOUNTCHANGED = 1092
-    integer(c_int), parameter, public :: QTF_SIG_QPLAINTEXTEDIT_MODIFICATIONCHANGED = 1093
-    integer(c_int), parameter, public :: QTF_SIG_QPLAINTEXTEDIT_UNDOAVAILABLE = 1094
-    integer(c_int), parameter, public :: QTF_SIG_QPLAINTEXTEDIT_REDOAVAILABLE = 1095
-    integer(c_int), parameter, public :: QTF_SIG_QPLAINTEXTEDIT_COPYAVAILABLE = 1096
-    integer(c_int), parameter, public :: QTF_SIG_QTFPLAINTEXTEDIT_VIEWPORTPAINTEVENT = 1097
-    integer(c_int), parameter, public :: QTF_SIG_QTABWIDGET_CURRENTCHANGED = 1098
-    integer(c_int), parameter, public :: QTF_SIG_QTABWIDGET_TABCLOSEREQUESTED = 1099
-    integer(c_int), parameter, public :: QTF_SIG_QTABWIDGET_TABBARCLICKED = 1100
-    integer(c_int), parameter, public :: QTF_SIG_QTABBAR_CURRENTCHANGED = 1101
-    integer(c_int), parameter, public :: QTF_SIG_QTABBAR_TABCLOSEREQUESTED = 1102
-    integer(c_int), parameter, public :: QTF_SIG_QTABBAR_TABMOVED = 1103
-    integer(c_int), parameter, public :: QTF_SIG_QTABBAR_TABBARCLICKED = 1104
-    integer(c_int), parameter, public :: QTF_SIG_QTABBAR_TABBARDOUBLECLICKED = 1105
-    integer(c_int), parameter, public :: QTF_SIG_QSTACKEDWIDGET_CURRENTCHANGED = 1106
-    integer(c_int), parameter, public :: QTF_SIG_QSTACKEDWIDGET_WIDGETREMOVED = 1107
-    integer(c_int), parameter, public :: QTF_SIG_QSPLITTER_SPLITTERMOVED = 1108
-    integer(c_int), parameter, public :: QTF_SIG_QGROUPBOX_TOGGLED = 1109
-    integer(c_int), parameter, public :: QTF_SIG_QGROUPBOX_CLICKED = 1110
-    integer(c_int), parameter, public :: QTF_SIG_QDOCKWIDGET_VISIBILITYCHANGED = 1111
-    integer(c_int), parameter, public :: QTF_SIG_QDOCKWIDGET_TOPLEVELCHANGED = 1112
-    integer(c_int), parameter, public :: QTF_SIG_QDOCKWIDGET_DOCKLOCATIONCHANGED = 1113
-    integer(c_int), parameter, public :: QTF_SIG_QDOCKWIDGET_FEATURESCHANGED = 1114
-    integer(c_int), parameter, public :: QTF_SIG_QPROGRESSBAR_VALUECHANGED = 1115
-    integer(c_int), parameter, public :: QTF_SIG_QBUTTONGROUP_IDCLICKED = 1116
-    integer(c_int), parameter, public :: QTF_SIG_QDATEEDIT_DATECHANGED = 1117
-    integer(c_int), parameter, public :: QTF_SIG_QTIMEEDIT_TIMECHANGED = 1118
-    integer(c_int), parameter, public :: QTF_SIG_QCALENDARWIDGET_SELECTIONCHANGED = 1119
-    integer(c_int), parameter, public :: QTF_SIG_QCALENDARWIDGET_CLICKED = 1120
-    integer(c_int), parameter, public :: QTF_SIG_QCALENDARWIDGET_ACTIVATED = 1121
-    integer(c_int), parameter, public :: QTF_SIG_QPROGRESSDIALOG_CANCELED = 1122
-    integer(c_int), parameter, public :: QTF_SIG_QDIALOGBUTTONBOX_ACCEPTED = 1123
-    integer(c_int), parameter, public :: QTF_SIG_QDIALOGBUTTONBOX_REJECTED = 1124
-    integer(c_int), parameter, public :: QTF_SIG_QDIALOGBUTTONBOX_HELPREQUESTED = 1125
-    integer(c_int), parameter, public :: QTF_SIG_QDIALOGBUTTONBOX_CLICKED = 1126
-    integer(c_int), parameter, public :: QTF_SIG_QDIALOGBUTTONBOX_CLICKEDROLE = 1127
-    integer(c_int), parameter, public :: QTF_SIG_QCOMPLETER_ACTIVATED = 1128
-    integer(c_int), parameter, public :: QTF_SIG_QCOMPLETER_HIGHLIGHTED = 1129
-    integer(c_int), parameter, public :: QTF_SIG_QDATETIMEEDIT_DATETIMECHANGED = 1130
-    integer(c_int), parameter, public :: QTF_SIG_QTEXTBROWSER_ANCHORCLICKED = 1131
-    integer(c_int), parameter, public :: QTF_SIG_QTEXTBROWSER_SOURCECHANGED = 1132
-    integer(c_int), parameter, public :: QTF_SIG_QTEXTBROWSER_BACKWARDAVAILABLE = 1133
-    integer(c_int), parameter, public :: QTF_SIG_QTEXTBROWSER_FORWARDAVAILABLE = 1134
-    integer(c_int), parameter, public :: QTF_SIG_QTOOLBOX_CURRENTCHANGED = 1135
-    integer(c_int), parameter, public :: QTF_SIG_QSPLASHSCREEN_MESSAGECHANGED = 1136
-    integer(c_int), parameter, public :: QTF_SIG_QMDISUBWINDOW_ABOUTTOACTIVATE = 1137
-    integer(c_int), parameter, public :: QTF_SIG_QMDIAREA_SUBWINDOWACTIVATED = 1138
-    integer(c_int), parameter, public :: QTF_SIG_QWIZARDPAGE_COMPLETECHANGED = 1139
-    integer(c_int), parameter, public :: QTF_SIG_QWIZARD_CURRENTIDCHANGED = 1140
-    integer(c_int), parameter, public :: QTF_SIG_QWIZARD_HELPREQUESTED = 1141
-    integer(c_int), parameter, public :: QTF_SIG_QUNDOSTACK_REDOREQUESTED = 1142
-    integer(c_int), parameter, public :: QTF_SIG_QUNDOSTACK_UNDOREQUESTED = 1143
-    integer(c_int), parameter, public :: QTF_SIG_QUNDOSTACK_CANUNDOCHANGED = 1144
-    integer(c_int), parameter, public :: QTF_SIG_QUNDOSTACK_CANREDOCHANGED = 1145
-    integer(c_int), parameter, public :: QTF_SIG_QUNDOSTACK_INDEXCHANGED = 1146
-    integer(c_int), parameter, public :: QTF_SIG_QUNDOSTACK_CLEANCHANGED = 1147
-    integer(c_int), parameter, public :: QTF_SIG_QUNDOSTACK_UNDOTEXTCHANGED = 1148
-    integer(c_int), parameter, public :: QTF_SIG_QUNDOSTACK_REDOTEXTCHANGED = 1149
-    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_MOUSEPRESSEVENT = 1150
-    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_MOUSERELEASEEVENT = 1151
-    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_MOUSEMOVEEVENT = 1152
-    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_MOUSEDOUBLECLICKEVENT = 1153
-    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_WHEELEVENT = 1154
-    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_KEYPRESSEVENT = 1155
-    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_KEYRELEASEEVENT = 1156
-    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_DRAGENTEREVENT = 1157
-    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_DRAGMOVEEVENT = 1158
-    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_DRAGLEAVEEVENT = 1159
-    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_DROPEVENT = 1160
-    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_RESIZEEVENT = 1161
-    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_EXPOSEEVENT = 1162
-    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_UPDATEREQUEST = 1163
-    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_ENTEREVENT = 1164
-    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_LEAVEEVENT = 1165
-    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_FOCUSINEVENT = 1166
-    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_FOCUSOUTEVENT = 1167
-    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_SHOWEVENT = 1168
-    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_HIDEEVENT = 1169
-    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_SURFACECREATED = 1170
-    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_SURFACEABOUTTOBEDESTROYED = 1171
+    integer(c_int), parameter, public :: QTF_SIG_QDOUBLESPINBOX_TEXTFROMVALUE = 1032
+    integer(c_int), parameter, public :: QTF_SIG_QABSTRACTSLIDER_VALUECHANGED = 1033
+    integer(c_int), parameter, public :: QTF_SIG_QABSTRACTSLIDER_SLIDERMOVED = 1034
+    integer(c_int), parameter, public :: QTF_SIG_QABSTRACTSLIDER_SLIDERPRESSED = 1035
+    integer(c_int), parameter, public :: QTF_SIG_QABSTRACTSLIDER_SLIDERRELEASED = 1036
+    integer(c_int), parameter, public :: QTF_SIG_QSCROLLBAR_RANGECHANGED = 1037
+    integer(c_int), parameter, public :: QTF_SIG_QCOMBOBOX_CURRENTINDEXCHANGED = 1038
+    integer(c_int), parameter, public :: QTF_SIG_QCOMBOBOX_CURRENTTEXTCHANGED = 1039
+    integer(c_int), parameter, public :: QTF_SIG_QCOMBOBOX_ACTIVATED = 1040
+    integer(c_int), parameter, public :: QTF_SIG_QSTACKEDLAYOUT_CURRENTCHANGED = 1041
+    integer(c_int), parameter, public :: QTF_SIG_QSTACKEDLAYOUT_WIDGETREMOVED = 1042
+    integer(c_int), parameter, public :: QTF_SIG_QDIALOG_ACCEPTED = 1043
+    integer(c_int), parameter, public :: QTF_SIG_QDIALOG_REJECTED = 1044
+    integer(c_int), parameter, public :: QTF_SIG_QDIALOG_FINISHED = 1045
+    integer(c_int), parameter, public :: QTF_SIG_QITEMSELECTIONMODEL_SELECTIONCHANGED = 1046
+    integer(c_int), parameter, public :: QTF_SIG_QITEMSELECTIONMODEL_CURRENTCHANGED = 1047
+    integer(c_int), parameter, public :: QTF_SIG_QTFTABLEMODEL_DATAREQUESTED = 1048
+    integer(c_int), parameter, public :: QTF_SIG_QTFTABLEMODEL_DATAEDITED = 1049
+    integer(c_int), parameter, public :: QTF_SIG_QTFTABLEMODEL_SORTREQUESTED = 1050
+    integer(c_int), parameter, public :: QTF_SIG_QTFTABLEMODEL_CHECKCHANGED = 1051
+    integer(c_int), parameter, public :: QTF_SIG_QTFTABLEMODEL_DRAGSTARTED = 1052
+    integer(c_int), parameter, public :: QTF_SIG_QTFTABLEMODEL_DROPPED = 1053
+    integer(c_int), parameter, public :: QTF_SIG_QABSTRACTITEMVIEW_CLICKED = 1054
+    integer(c_int), parameter, public :: QTF_SIG_QABSTRACTITEMVIEW_DOUBLECLICKED = 1055
+    integer(c_int), parameter, public :: QTF_SIG_QABSTRACTITEMVIEW_ACTIVATED = 1056
+    integer(c_int), parameter, public :: QTF_SIG_QHEADERVIEW_SECTIONCLICKED = 1057
+    integer(c_int), parameter, public :: QTF_SIG_QHEADERVIEW_SECTIONDOUBLECLICKED = 1058
+    integer(c_int), parameter, public :: QTF_SIG_QHEADERVIEW_SECTIONRESIZED = 1059
+    integer(c_int), parameter, public :: QTF_SIG_QHEADERVIEW_SECTIONMOVED = 1060
+    integer(c_int), parameter, public :: QTF_SIG_QHEADERVIEW_SORTINDICATORCHANGED = 1061
+    integer(c_int), parameter, public :: QTF_SIG_QTREEVIEW_NODECLICKED = 1062
+    integer(c_int), parameter, public :: QTF_SIG_QTREEVIEW_NODEACTIVATED = 1063
+    integer(c_int), parameter, public :: QTF_SIG_QTREEVIEW_CURRENTNODECHANGED = 1064
+    integer(c_int), parameter, public :: QTF_SIG_QTREEVIEW_CURRENTFILECHANGED = 1065
+    integer(c_int), parameter, public :: QTF_SIG_QTREEVIEW_FILEACTIVATED = 1066
+    integer(c_int), parameter, public :: QTF_SIG_QTREEVIEW_EXPANDEDNODE = 1067
+    integer(c_int), parameter, public :: QTF_SIG_QTREEVIEW_COLLAPSEDNODE = 1068
+    integer(c_int), parameter, public :: QTF_SIG_QTFTREEMODEL_DATAREQUESTED = 1069
+    integer(c_int), parameter, public :: QTF_SIG_QTFTREEMODEL_DATAEDITED = 1070
+    integer(c_int), parameter, public :: QTF_SIG_QTFTREEMODEL_CHECKCHANGED = 1071
+    integer(c_int), parameter, public :: QTF_SIG_QTFTREEMODEL_DRAGSTARTED = 1072
+    integer(c_int), parameter, public :: QTF_SIG_QTFTREEMODEL_DROPPED = 1073
+    integer(c_int), parameter, public :: QTF_SIG_QTFSORTFILTERPROXYMODEL_FILTERACCEPTSROW = 1074
+    integer(c_int), parameter, public :: QTF_SIG_QFILESYSTEMMODEL_DIRECTORYLOADED = 1075
+    integer(c_int), parameter, public :: QTF_SIG_QFILESYSTEMMODEL_ROOTPATHCHANGED = 1076
+    integer(c_int), parameter, public :: QTF_SIG_QTFITEMDELEGATE_PAINTCELL = 1077
+    integer(c_int), parameter, public :: QTF_SIG_QTABLEWIDGET_CELLCLICKED = 1078
+    integer(c_int), parameter, public :: QTF_SIG_QTABLEWIDGET_CELLDOUBLECLICKED = 1079
+    integer(c_int), parameter, public :: QTF_SIG_QTABLEWIDGET_CELLCHANGED = 1080
+    integer(c_int), parameter, public :: QTF_SIG_QTABLEWIDGET_CURRENTCELLCHANGED = 1081
+    integer(c_int), parameter, public :: QTF_SIG_QLISTWIDGET_CURRENTROWCHANGED = 1082
+    integer(c_int), parameter, public :: QTF_SIG_QLISTWIDGET_CURRENTTEXTCHANGED = 1083
+    integer(c_int), parameter, public :: QTF_SIG_QLISTWIDGET_ITEMDOUBLECLICKED = 1084
+    integer(c_int), parameter, public :: QTF_SIG_QTREEWIDGET_ITEMCLICKED = 1085
+    integer(c_int), parameter, public :: QTF_SIG_QTREEWIDGET_ITEMDOUBLECLICKED = 1086
+    integer(c_int), parameter, public :: QTF_SIG_QTREEWIDGET_ITEMCHANGED = 1087
+    integer(c_int), parameter, public :: QTF_SIG_QTREEWIDGET_CURRENTITEMCHANGED = 1088
+    integer(c_int), parameter, public :: QTF_SIG_QTREEWIDGET_ITEMEXPANDED = 1089
+    integer(c_int), parameter, public :: QTF_SIG_QTREEWIDGET_ITEMCOLLAPSED = 1090
+    integer(c_int), parameter, public :: QTF_SIG_QTREEWIDGET_ITEMSELECTIONCHANGED = 1091
+    integer(c_int), parameter, public :: QTF_SIG_QTEXTEDIT_TEXTCHANGED = 1092
+    integer(c_int), parameter, public :: QTF_SIG_QPLAINTEXTEDIT_TEXTCHANGED = 1093
+    integer(c_int), parameter, public :: QTF_SIG_QPLAINTEXTEDIT_CURSORPOSITIONCHANGED = 1094
+    integer(c_int), parameter, public :: QTF_SIG_QPLAINTEXTEDIT_SELECTIONCHANGED = 1095
+    integer(c_int), parameter, public :: QTF_SIG_QPLAINTEXTEDIT_BLOCKCOUNTCHANGED = 1096
+    integer(c_int), parameter, public :: QTF_SIG_QPLAINTEXTEDIT_MODIFICATIONCHANGED = 1097
+    integer(c_int), parameter, public :: QTF_SIG_QPLAINTEXTEDIT_UNDOAVAILABLE = 1098
+    integer(c_int), parameter, public :: QTF_SIG_QPLAINTEXTEDIT_REDOAVAILABLE = 1099
+    integer(c_int), parameter, public :: QTF_SIG_QPLAINTEXTEDIT_COPYAVAILABLE = 1100
+    integer(c_int), parameter, public :: QTF_SIG_QTFPLAINTEXTEDIT_VIEWPORTPAINTEVENT = 1101
+    integer(c_int), parameter, public :: QTF_SIG_QTABWIDGET_CURRENTCHANGED = 1102
+    integer(c_int), parameter, public :: QTF_SIG_QTABWIDGET_TABCLOSEREQUESTED = 1103
+    integer(c_int), parameter, public :: QTF_SIG_QTABWIDGET_TABBARCLICKED = 1104
+    integer(c_int), parameter, public :: QTF_SIG_QTABBAR_CURRENTCHANGED = 1105
+    integer(c_int), parameter, public :: QTF_SIG_QTABBAR_TABCLOSEREQUESTED = 1106
+    integer(c_int), parameter, public :: QTF_SIG_QTABBAR_TABMOVED = 1107
+    integer(c_int), parameter, public :: QTF_SIG_QTABBAR_TABBARCLICKED = 1108
+    integer(c_int), parameter, public :: QTF_SIG_QTABBAR_TABBARDOUBLECLICKED = 1109
+    integer(c_int), parameter, public :: QTF_SIG_QSTACKEDWIDGET_CURRENTCHANGED = 1110
+    integer(c_int), parameter, public :: QTF_SIG_QSTACKEDWIDGET_WIDGETREMOVED = 1111
+    integer(c_int), parameter, public :: QTF_SIG_QSPLITTER_SPLITTERMOVED = 1112
+    integer(c_int), parameter, public :: QTF_SIG_QGROUPBOX_TOGGLED = 1113
+    integer(c_int), parameter, public :: QTF_SIG_QGROUPBOX_CLICKED = 1114
+    integer(c_int), parameter, public :: QTF_SIG_QDOCKWIDGET_VISIBILITYCHANGED = 1115
+    integer(c_int), parameter, public :: QTF_SIG_QDOCKWIDGET_TOPLEVELCHANGED = 1116
+    integer(c_int), parameter, public :: QTF_SIG_QDOCKWIDGET_DOCKLOCATIONCHANGED = 1117
+    integer(c_int), parameter, public :: QTF_SIG_QDOCKWIDGET_FEATURESCHANGED = 1118
+    integer(c_int), parameter, public :: QTF_SIG_QPROGRESSBAR_VALUECHANGED = 1119
+    integer(c_int), parameter, public :: QTF_SIG_QBUTTONGROUP_IDCLICKED = 1120
+    integer(c_int), parameter, public :: QTF_SIG_QDATEEDIT_DATECHANGED = 1121
+    integer(c_int), parameter, public :: QTF_SIG_QTIMEEDIT_TIMECHANGED = 1122
+    integer(c_int), parameter, public :: QTF_SIG_QCALENDARWIDGET_SELECTIONCHANGED = 1123
+    integer(c_int), parameter, public :: QTF_SIG_QCALENDARWIDGET_CLICKED = 1124
+    integer(c_int), parameter, public :: QTF_SIG_QCALENDARWIDGET_ACTIVATED = 1125
+    integer(c_int), parameter, public :: QTF_SIG_QPROGRESSDIALOG_CANCELED = 1126
+    integer(c_int), parameter, public :: QTF_SIG_QDIALOGBUTTONBOX_ACCEPTED = 1127
+    integer(c_int), parameter, public :: QTF_SIG_QDIALOGBUTTONBOX_REJECTED = 1128
+    integer(c_int), parameter, public :: QTF_SIG_QDIALOGBUTTONBOX_HELPREQUESTED = 1129
+    integer(c_int), parameter, public :: QTF_SIG_QDIALOGBUTTONBOX_CLICKED = 1130
+    integer(c_int), parameter, public :: QTF_SIG_QDIALOGBUTTONBOX_CLICKEDROLE = 1131
+    integer(c_int), parameter, public :: QTF_SIG_QCOMPLETER_ACTIVATED = 1132
+    integer(c_int), parameter, public :: QTF_SIG_QCOMPLETER_HIGHLIGHTED = 1133
+    integer(c_int), parameter, public :: QTF_SIG_QDATETIMEEDIT_DATETIMECHANGED = 1134
+    integer(c_int), parameter, public :: QTF_SIG_QTEXTBROWSER_ANCHORCLICKED = 1135
+    integer(c_int), parameter, public :: QTF_SIG_QTEXTBROWSER_SOURCECHANGED = 1136
+    integer(c_int), parameter, public :: QTF_SIG_QTEXTBROWSER_BACKWARDAVAILABLE = 1137
+    integer(c_int), parameter, public :: QTF_SIG_QTEXTBROWSER_FORWARDAVAILABLE = 1138
+    integer(c_int), parameter, public :: QTF_SIG_QTOOLBOX_CURRENTCHANGED = 1139
+    integer(c_int), parameter, public :: QTF_SIG_QSPLASHSCREEN_MESSAGECHANGED = 1140
+    integer(c_int), parameter, public :: QTF_SIG_QMDISUBWINDOW_ABOUTTOACTIVATE = 1141
+    integer(c_int), parameter, public :: QTF_SIG_QMDIAREA_SUBWINDOWACTIVATED = 1142
+    integer(c_int), parameter, public :: QTF_SIG_QWIZARDPAGE_COMPLETECHANGED = 1143
+    integer(c_int), parameter, public :: QTF_SIG_QWIZARD_CURRENTIDCHANGED = 1144
+    integer(c_int), parameter, public :: QTF_SIG_QWIZARD_HELPREQUESTED = 1145
+    integer(c_int), parameter, public :: QTF_SIG_QUNDOSTACK_REDOREQUESTED = 1146
+    integer(c_int), parameter, public :: QTF_SIG_QUNDOSTACK_UNDOREQUESTED = 1147
+    integer(c_int), parameter, public :: QTF_SIG_QUNDOSTACK_CANUNDOCHANGED = 1148
+    integer(c_int), parameter, public :: QTF_SIG_QUNDOSTACK_CANREDOCHANGED = 1149
+    integer(c_int), parameter, public :: QTF_SIG_QUNDOSTACK_INDEXCHANGED = 1150
+    integer(c_int), parameter, public :: QTF_SIG_QUNDOSTACK_CLEANCHANGED = 1151
+    integer(c_int), parameter, public :: QTF_SIG_QUNDOSTACK_UNDOTEXTCHANGED = 1152
+    integer(c_int), parameter, public :: QTF_SIG_QUNDOSTACK_REDOTEXTCHANGED = 1153
+    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_MOUSEPRESSEVENT = 1154
+    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_MOUSERELEASEEVENT = 1155
+    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_MOUSEMOVEEVENT = 1156
+    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_MOUSEDOUBLECLICKEVENT = 1157
+    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_WHEELEVENT = 1158
+    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_KEYPRESSEVENT = 1159
+    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_KEYRELEASEEVENT = 1160
+    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_DRAGENTEREVENT = 1161
+    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_DRAGMOVEEVENT = 1162
+    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_DRAGLEAVEEVENT = 1163
+    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_DROPEVENT = 1164
+    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_RESIZEEVENT = 1165
+    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_EXPOSEEVENT = 1166
+    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_UPDATEREQUEST = 1167
+    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_ENTEREVENT = 1168
+    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_LEAVEEVENT = 1169
+    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_FOCUSINEVENT = 1170
+    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_FOCUSOUTEVENT = 1171
+    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_SHOWEVENT = 1172
+    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_HIDEEVENT = 1173
+    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_SURFACECREATED = 1174
+    integer(c_int), parameter, public :: QTF_SIG_QTFEVENTFILTER_SURFACEABOUTTOBEDESTROYED = 1175
 
     interface
 
@@ -196,6 +200,17 @@ module qt_c_widgets
             integer(c_int), value :: n
             type(c_ptr) :: res
         end function qtf_qapplication_new_args
+
+        !> Called by a textFromValue slot's handler with the text the slot made.
+        !>
+        !> C: `void qtf_spin_set_text(void *text, const char *s, int len)`
+        subroutine qtf_spin_set_text(text, s, len) bind(C, name='qtf_spin_set_text')
+            import :: c_char, c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: text
+            character(kind=c_char), dimension(*), intent(in) :: s
+            integer(c_int), value :: len
+        end subroutine qtf_spin_set_text
 
         !> The command-line arguments left after Qt removed its own options (the first is the program); `args(i)%s` is the i-th.
         !>
@@ -258,6 +273,15 @@ module qt_c_widgets
             integer(c_int), value :: attribute
             integer(c_int) :: res
         end function qtf_qapplication_testAttribute
+
+        !> How far the mouse must move with the button pressed (in pixels, `manhattanLength` of the distance) before a drag starts: compare it in a mouseMoveEvent slot before calling `drag%exec`.
+        !>
+        !> C: `int qtf_qapplication_startDragDistance(void)`
+        function qtf_qapplication_startDragDistance() result(res) bind(C, name='qtf_qapplication_startDragDistance')
+            import :: c_int
+            implicit none
+            integer(c_int) :: res
+        end function qtf_qapplication_startDragDistance
 
         !> Set the organization name (used by QSettings to find the settings).
         !>
@@ -1071,6 +1095,36 @@ module qt_c_widgets
             type(c_ptr), value :: parent
             type(c_ptr) :: res
         end function qtf_qwidget_createWindowContainer
+
+        !> The native window of a top-level widget, e.g. for `startSystemMove`. A null handle (`isNull()`) before the window is first shown, and for widgets inside a window (use the window's).
+        !>
+        !> C: `void *qtf_qwidget_windowHandle(void *self)`
+        function qtf_qwidget_windowHandle(self) result(res) bind(C, name='qtf_qwidget_windowHandle')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            type(c_ptr) :: res
+        end function qtf_qwidget_windowHandle
+
+        !> The locale the widget shows and reads numbers and dates with (delete it when done).
+        !>
+        !> C: `void *qtf_qwidget_locale(void *self)`
+        function qtf_qwidget_locale(self) result(res) bind(C, name='qtf_qwidget_locale')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            type(c_ptr) :: res
+        end function qtf_qwidget_locale
+
+        !> Use `locale` (copied) for the widget and its children, e.g. `QLocale_c()` for a '.' as the decimal point everywhere.
+        !>
+        !> C: `void qtf_qwidget_setLocale(void *self, void *locale)`
+        subroutine qtf_qwidget_setLocale(self, locale) bind(C, name='qtf_qwidget_setLocale')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            type(c_ptr), value :: locale
+        end subroutine qtf_qwidget_setLocale
 
         !> Show the window maximized.
         !>
@@ -2287,6 +2341,26 @@ module qt_c_widgets
             character(kind=c_char), dimension(*), intent(in) :: suffix
             integer(c_int), value :: suffix_len
         end subroutine qtf_qdoublespinbox_setSuffix
+
+        !> The number as shown, without prefix and suffix.
+        !>
+        !> C: `char *qtf_qdoublespinbox_cleanText(void *self, int *len)`
+        function qtf_qdoublespinbox_cleanText(self, len) result(res) bind(C, name='qtf_qdoublespinbox_cleanText')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_qdoublespinbox_cleanText
+
+        !> Take the text in the editor as the value now (as pressing Enter does).
+        !>
+        !> C: `void qtf_qdoublespinbox_interpretText(void *self)`
+        subroutine qtf_qdoublespinbox_interpretText(self) bind(C, name='qtf_qdoublespinbox_interpretText')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: self
+        end subroutine qtf_qdoublespinbox_interpretText
 
         !> Set the allowed range.
         !>
@@ -3860,25 +3934,90 @@ module qt_c_widgets
             type(c_ptr) :: res
         end function qtf_qfiledialog_getExistingDirectory
 
-        !> Number of (top-level) rows.
+        !> Number of rows under `parent` (default: top-level rows).
         !>
-        !> C: `int qtf_qabstractitemmodel_rowCount(void *self)`
-        function qtf_qabstractitemmodel_rowCount(self) result(res) bind(C, name='qtf_qabstractitemmodel_rowCount')
-            import :: c_int, c_ptr
+        !> C: `int qtf_qabstractitemmodel_rowCount(void *self, int parent_r, int parent_c, long long parent_id, void *parent_m)`
+        function qtf_qabstractitemmodel_rowCount(self, parent_r, parent_c, parent_id, parent_m) &
+                result(res) bind(C, name='qtf_qabstractitemmodel_rowCount')
+            import :: c_int, c_long_long, c_ptr
             implicit none
             type(c_ptr), value :: self
+            integer(c_int), value :: parent_r
+            integer(c_int), value :: parent_c
+            integer(c_long_long), value :: parent_id
+            type(c_ptr), value :: parent_m
             integer(c_int) :: res
         end function qtf_qabstractitemmodel_rowCount
 
         !> Number of columns.
         !>
-        !> C: `int qtf_qabstractitemmodel_columnCount(void *self)`
-        function qtf_qabstractitemmodel_columnCount(self) result(res) bind(C, name='qtf_qabstractitemmodel_columnCount')
-            import :: c_int, c_ptr
+        !> C: `int qtf_qabstractitemmodel_columnCount(void *self, int parent_r, int parent_c, long long parent_id, void *parent_m)`
+        function qtf_qabstractitemmodel_columnCount(self, parent_r, parent_c, parent_id, parent_m) &
+                result(res) bind(C, name='qtf_qabstractitemmodel_columnCount')
+            import :: c_int, c_long_long, c_ptr
             implicit none
             type(c_ptr), value :: self
+            integer(c_int), value :: parent_r
+            integer(c_int), value :: parent_c
+            integer(c_long_long), value :: parent_id
+            type(c_ptr), value :: parent_m
             integer(c_int) :: res
         end function qtf_qabstractitemmodel_columnCount
+
+        !> The item at a row and column (0-based) under `parent` (default: top level); not valid if there is none.
+        !>
+        !> C: `void qtf_qabstractitemmodel_index(void *self, int row, int column, int parent_r, int parent_c, long long parent_id, void *parent_m, int *res_r, int *res_c, long long *res_id, qtf_handle *res_m)`
+        subroutine qtf_qabstractitemmodel_index(self, row, column, parent_r, parent_c, parent_id, parent_m, res_r, res_c, res_id, res_m) &
+                bind(C, name='qtf_qabstractitemmodel_index')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: row
+            integer(c_int), value :: column
+            integer(c_int), value :: parent_r
+            integer(c_int), value :: parent_c
+            integer(c_long_long), value :: parent_id
+            type(c_ptr), value :: parent_m
+            integer(c_int), intent(out) :: res_r
+            integer(c_int), intent(out) :: res_c
+            integer(c_long_long), intent(out) :: res_id
+            type(c_ptr), intent(out) :: res_m
+        end subroutine qtf_qabstractitemmodel_index
+
+        !> The parent of an item (Qt's QAbstractItemModel::parent(index); not valid for a top-level item).
+        !>
+        !> C: `void qtf_qabstractitemmodel_parentIndex(void *self, int index_r, int index_c, long long index_id, void *index_m, int *res_r, int *res_c, long long *res_id, qtf_handle *res_m)`
+        subroutine qtf_qabstractitemmodel_parentIndex(self, index_r, index_c, index_id, index_m, res_r, res_c, res_id, res_m) &
+                bind(C, name='qtf_qabstractitemmodel_parentIndex')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: index_r
+            integer(c_int), value :: index_c
+            integer(c_long_long), value :: index_id
+            type(c_ptr), value :: index_m
+            integer(c_int), intent(out) :: res_r
+            integer(c_int), intent(out) :: res_c
+            integer(c_long_long), intent(out) :: res_id
+            type(c_ptr), intent(out) :: res_m
+        end subroutine qtf_qabstractitemmodel_parentIndex
+
+        !> An item's data in a role, as text (default: the text shown).
+        !>
+        !> C: `char *qtf_qabstractitemmodel_data(void *self, int index_r, int index_c, long long index_id, void *index_m, int role, int *len)`
+        function qtf_qabstractitemmodel_data(self, index_r, index_c, index_id, index_m, role, len) &
+                result(res) bind(C, name='qtf_qabstractitemmodel_data')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: index_r
+            integer(c_int), value :: index_c
+            integer(c_long_long), value :: index_id
+            type(c_ptr), value :: index_m
+            integer(c_int), value :: role
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_qabstractitemmodel_data
 
         !> True if `data` holds items dragged from this model (a QtfTableModel, QtfListModel or QtfTreeModel; through a proxy, the source model): then `data%items()` are its rows or nodes.
         !>
@@ -3891,6 +4030,298 @@ module qt_c_widgets
             type(c_ptr), value :: data
             integer(c_int) :: res
         end function qtf_qabstractitemmodel_isDragSource
+
+        !> Release a selection.
+        !>
+        !> C: `void qtf_qitemselection_delete(void *self)`
+        subroutine qtf_qitemselection_delete(self) bind(C, name='qtf_qitemselection_delete')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: self
+        end subroutine qtf_qitemselection_delete
+
+        !> An empty selection.
+        !>
+        !> C: `void *qtf_qitemselection_new(void)`
+        function qtf_qitemselection_new() result(res) bind(C, name='qtf_qitemselection_new')
+            import :: c_ptr
+            implicit none
+            type(c_ptr) :: res
+        end function qtf_qitemselection_new
+
+        !> The rectangle of cells between two items (of one parent).
+        !>
+        !> C: `void *qtf_qitemselection_fromRange(int topLeft_r, int topLeft_c, long long topLeft_id, void *topLeft_m, int bottomRight_r, int bottomRight_c, long long bottomRight_id, void *bottomRight_m)`
+        function qtf_qitemselection_fromRange(topLeft_r, topLeft_c, topLeft_id, topLeft_m, bottomRight_r, bottomRight_c, bottomRight_id, bottomRight_m) &
+                result(res) bind(C, name='qtf_qitemselection_fromRange')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            integer(c_int), value :: topLeft_r
+            integer(c_int), value :: topLeft_c
+            integer(c_long_long), value :: topLeft_id
+            type(c_ptr), value :: topLeft_m
+            integer(c_int), value :: bottomRight_r
+            integer(c_int), value :: bottomRight_c
+            integer(c_long_long), value :: bottomRight_id
+            type(c_ptr), value :: bottomRight_m
+            type(c_ptr) :: res
+        end function qtf_qitemselection_fromRange
+
+        !> Add the rectangle of cells between two items (of one parent).
+        !>
+        !> C: `void qtf_qitemselection_select(void *self, int topLeft_r, int topLeft_c, long long topLeft_id, void *topLeft_m, int bottomRight_r, int bottomRight_c, long long bottomRight_id, void *bottomRight_m)`
+        subroutine qtf_qitemselection_select(self, topLeft_r, topLeft_c, topLeft_id, topLeft_m, bottomRight_r, bottomRight_c, bottomRight_id, bottomRight_m) &
+                bind(C, name='qtf_qitemselection_select')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: topLeft_r
+            integer(c_int), value :: topLeft_c
+            integer(c_long_long), value :: topLeft_id
+            type(c_ptr), value :: topLeft_m
+            integer(c_int), value :: bottomRight_r
+            integer(c_int), value :: bottomRight_c
+            integer(c_long_long), value :: bottomRight_id
+            type(c_ptr), value :: bottomRight_m
+        end subroutine qtf_qitemselection_select
+
+        !> Combine with another selection: QItemSelectionModel_Select, _Deselect or _Toggle its items.
+        !>
+        !> C: `void qtf_qitemselection_merge(void *self, void *other, int command)`
+        subroutine qtf_qitemselection_merge(self, other, command) bind(C, name='qtf_qitemselection_merge')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            type(c_ptr), value :: other
+            integer(c_int), value :: command
+        end subroutine qtf_qitemselection_merge
+
+        !> True if the item is in the selection.
+        !>
+        !> C: `int qtf_qitemselection_contains(void *self, int index_r, int index_c, long long index_id, void *index_m)`
+        function qtf_qitemselection_contains(self, index_r, index_c, index_id, index_m) &
+                result(res) bind(C, name='qtf_qitemselection_contains')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: index_r
+            integer(c_int), value :: index_c
+            integer(c_long_long), value :: index_id
+            type(c_ptr), value :: index_m
+            integer(c_int) :: res
+        end function qtf_qitemselection_contains
+
+        !> The number of rectangles.
+        !>
+        !> C: `int qtf_qitemselection_count(void *self)`
+        function qtf_qitemselection_count(self) result(res) bind(C, name='qtf_qitemselection_count')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int) :: res
+        end function qtf_qitemselection_count
+
+        !> True if nothing is in the selection.
+        !>
+        !> C: `int qtf_qitemselection_isEmpty(void *self)`
+        function qtf_qitemselection_isEmpty(self) result(res) bind(C, name='qtf_qitemselection_isEmpty')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int) :: res
+        end function qtf_qitemselection_isEmpty
+
+        !> Remove everything.
+        !>
+        !> C: `void qtf_qitemselection_clear(void *self)`
+        subroutine qtf_qitemselection_clear(self) bind(C, name='qtf_qitemselection_clear')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: self
+        end subroutine qtf_qitemselection_clear
+
+        !> All items in the selection.
+        !>
+        !> C: `void *qtf_qitemselection_indexes(void *self, int *len)`
+        function qtf_qitemselection_indexes(self, len) result(res) bind(C, name='qtf_qitemselection_indexes')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_qitemselection_indexes
+
+        !> A selection of items of `model` (views make their own).
+        !>
+        !> C: `void *qtf_qitemselectionmodel_new(void *model, void *parent)`
+        function qtf_qitemselectionmodel_new(model, parent) result(res) bind(C, name='qtf_qitemselectionmodel_new')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: model
+            type(c_ptr), value :: parent
+            type(c_ptr) :: res
+        end function qtf_qitemselectionmodel_new
+
+        !> Select (deselect, toggle) many items at once.
+        !>
+        !> C: `void qtf_qitemselectionmodel_selectItems(void *self, void *selection, int command)`
+        subroutine qtf_qitemselectionmodel_selectItems(self, selection, command) &
+                bind(C, name='qtf_qitemselectionmodel_selectItems')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            type(c_ptr), value :: selection
+            integer(c_int), value :: command
+        end subroutine qtf_qitemselectionmodel_selectItems
+
+        !> Select (deselect, toggle) one item (with QItemSelectionModel_Rows: its row).
+        !>
+        !> C: `void qtf_qitemselectionmodel_selectIndex(void *self, int index_r, int index_c, long long index_id, void *index_m, int command)`
+        subroutine qtf_qitemselectionmodel_selectIndex(self, index_r, index_c, index_id, index_m, command) &
+                bind(C, name='qtf_qitemselectionmodel_selectIndex')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: index_r
+            integer(c_int), value :: index_c
+            integer(c_long_long), value :: index_id
+            type(c_ptr), value :: index_m
+            integer(c_int), value :: command
+        end subroutine qtf_qitemselectionmodel_selectIndex
+
+        !> Make an item current, and change the selection with it (QItemSelectionModel_NoUpdate: leave the selection alone).
+        !>
+        !> C: `void qtf_qitemselectionmodel_setCurrentIndex(void *self, int index_r, int index_c, long long index_id, void *index_m, int command)`
+        subroutine qtf_qitemselectionmodel_setCurrentIndex(self, index_r, index_c, index_id, index_m, command) &
+                bind(C, name='qtf_qitemselectionmodel_setCurrentIndex')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: index_r
+            integer(c_int), value :: index_c
+            integer(c_long_long), value :: index_id
+            type(c_ptr), value :: index_m
+            integer(c_int), value :: command
+        end subroutine qtf_qitemselectionmodel_setCurrentIndex
+
+        !> The current item (not valid if none).
+        !>
+        !> C: `void qtf_qitemselectionmodel_currentIndex(void *self, int *res_r, int *res_c, long long *res_id, qtf_handle *res_m)`
+        subroutine qtf_qitemselectionmodel_currentIndex(self, res_r, res_c, res_id, res_m) &
+                bind(C, name='qtf_qitemselectionmodel_currentIndex')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), intent(out) :: res_r
+            integer(c_int), intent(out) :: res_c
+            integer(c_long_long), intent(out) :: res_id
+            type(c_ptr), intent(out) :: res_m
+        end subroutine qtf_qitemselectionmodel_currentIndex
+
+        !> Deselect everything (the current item stays).
+        !>
+        !> C: `void qtf_qitemselectionmodel_clearSelection(void *self)`
+        subroutine qtf_qitemselectionmodel_clearSelection(self) bind(C, name='qtf_qitemselectionmodel_clearSelection')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: self
+        end subroutine qtf_qitemselectionmodel_clearSelection
+
+        !> Deselect everything, and leave no current item.
+        !>
+        !> C: `void qtf_qitemselectionmodel_clearAll(void *self)`
+        subroutine qtf_qitemselectionmodel_clearAll(self) bind(C, name='qtf_qitemselectionmodel_clearAll')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: self
+        end subroutine qtf_qitemselectionmodel_clearAll
+
+        !> True if something is selected.
+        !>
+        !> C: `int qtf_qitemselectionmodel_hasSelection(void *self)`
+        function qtf_qitemselectionmodel_hasSelection(self) &
+                result(res) bind(C, name='qtf_qitemselectionmodel_hasSelection')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int) :: res
+        end function qtf_qitemselectionmodel_hasSelection
+
+        !> True if the item is selected.
+        !>
+        !> C: `int qtf_qitemselectionmodel_isSelected(void *self, int index_r, int index_c, long long index_id, void *index_m)`
+        function qtf_qitemselectionmodel_isSelected(self, index_r, index_c, index_id, index_m) &
+                result(res) bind(C, name='qtf_qitemselectionmodel_isSelected')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: index_r
+            integer(c_int), value :: index_c
+            integer(c_long_long), value :: index_id
+            type(c_ptr), value :: index_m
+            integer(c_int) :: res
+        end function qtf_qitemselectionmodel_isSelected
+
+        !> True if all (selectable) items of a row are selected.
+        !>
+        !> C: `int qtf_qitemselectionmodel_isRowSelected(void *self, int row, int parent_r, int parent_c, long long parent_id, void *parent_m)`
+        function qtf_qitemselectionmodel_isRowSelected(self, row, parent_r, parent_c, parent_id, parent_m) &
+                result(res) bind(C, name='qtf_qitemselectionmodel_isRowSelected')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: row
+            integer(c_int), value :: parent_r
+            integer(c_int), value :: parent_c
+            integer(c_long_long), value :: parent_id
+            type(c_ptr), value :: parent_m
+            integer(c_int) :: res
+        end function qtf_qitemselectionmodel_isRowSelected
+
+        !> The selection (a copy: delete it when done).
+        !>
+        !> C: `void *qtf_qitemselectionmodel_selection(void *self)`
+        function qtf_qitemselectionmodel_selection(self) result(res) bind(C, name='qtf_qitemselectionmodel_selection')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            type(c_ptr) :: res
+        end function qtf_qitemselectionmodel_selection
+
+        !> All selected items.
+        !>
+        !> C: `void *qtf_qitemselectionmodel_selectedIndexes(void *self, int *len)`
+        function qtf_qitemselectionmodel_selectedIndexes(self, len) &
+                result(res) bind(C, name='qtf_qitemselectionmodel_selectedIndexes')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_qitemselectionmodel_selectedIndexes
+
+        !> The items in `column` of the rows that are selected entirely.
+        !>
+        !> C: `void *qtf_qitemselectionmodel_selectedRows(void *self, int column, int *len)`
+        function qtf_qitemselectionmodel_selectedRows(self, column, len) &
+                result(res) bind(C, name='qtf_qitemselectionmodel_selectedRows')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: column
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_qitemselectionmodel_selectedRows
+
+        !> The model whose items are selected.
+        !>
+        !> C: `void *qtf_qitemselectionmodel_model(void *self)`
+        function qtf_qitemselectionmodel_model(self) result(res) bind(C, name='qtf_qitemselectionmodel_model')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            type(c_ptr) :: res
+        end function qtf_qitemselectionmodel_model
 
         !> Show `text` in the cell.
         !>
@@ -4465,6 +4896,137 @@ module qt_c_widgets
             type(c_ptr), value :: self
             type(c_ptr), value :: model
         end subroutine qtf_qabstractitemview_setModel
+
+        !> The model shown (also the item widgets' own: e.g. `m = table%model()`, then `m%index(row, column)`).
+        !>
+        !> C: `void *qtf_qabstractitemview_model(void *self)`
+        function qtf_qabstractitemview_model(self) result(res) bind(C, name='qtf_qabstractitemview_model')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            type(c_ptr) :: res
+        end function qtf_qabstractitemview_model
+
+        !> What is selected, e.g. to select many rows at once (a null handle if the view has no model).
+        !>
+        !> C: `void *qtf_qabstractitemview_selectionModel(void *self)`
+        function qtf_qabstractitemview_selectionModel(self) &
+                result(res) bind(C, name='qtf_qabstractitemview_selectionModel')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            type(c_ptr) :: res
+        end function qtf_qabstractitemview_selectionModel
+
+        !> Select everything (as the selection mode allows).
+        !>
+        !> C: `void qtf_qabstractitemview_selectAll(void *self)`
+        subroutine qtf_qabstractitemview_selectAll(self) bind(C, name='qtf_qabstractitemview_selectAll')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: self
+        end subroutine qtf_qabstractitemview_selectAll
+
+        !> The current item (not valid if none).
+        !>
+        !> C: `void qtf_qabstractitemview_currentIndex(void *self, int *res_r, int *res_c, long long *res_id, qtf_handle *res_m)`
+        subroutine qtf_qabstractitemview_currentIndex(self, res_r, res_c, res_id, res_m) &
+                bind(C, name='qtf_qabstractitemview_currentIndex')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), intent(out) :: res_r
+            integer(c_int), intent(out) :: res_c
+            integer(c_long_long), intent(out) :: res_id
+            type(c_ptr), intent(out) :: res_m
+        end subroutine qtf_qabstractitemview_currentIndex
+
+        !> Make an item current (selecting it, as the selection mode says).
+        !>
+        !> C: `void qtf_qabstractitemview_setCurrentIndex(void *self, int index_r, int index_c, long long index_id, void *index_m)`
+        subroutine qtf_qabstractitemview_setCurrentIndex(self, index_r, index_c, index_id, index_m) &
+                bind(C, name='qtf_qabstractitemview_setCurrentIndex')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: index_r
+            integer(c_int), value :: index_c
+            integer(c_long_long), value :: index_id
+            type(c_ptr), value :: index_m
+        end subroutine qtf_qabstractitemview_setCurrentIndex
+
+        !> The widget shown in an item's place (`setIndexWidget`, or a persistent editor; a null handle if none).
+        !>
+        !> C: `void *qtf_qabstractitemview_indexWidget(void *self, int index_r, int index_c, long long index_id, void *index_m)`
+        function qtf_qabstractitemview_indexWidget(self, index_r, index_c, index_id, index_m) &
+                result(res) bind(C, name='qtf_qabstractitemview_indexWidget')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: index_r
+            integer(c_int), value :: index_c
+            integer(c_long_long), value :: index_id
+            type(c_ptr), value :: index_m
+            type(c_ptr) :: res
+        end function qtf_qabstractitemview_indexWidget
+
+        !> Show `widget` in an item's place (the view takes ownership; no argument: remove it).
+        !>
+        !> C: `void qtf_qabstractitemview_setIndexWidget(void *self, int index_r, int index_c, long long index_id, void *index_m, void *widget)`
+        subroutine qtf_qabstractitemview_setIndexWidget(self, index_r, index_c, index_id, index_m, widget) &
+                bind(C, name='qtf_qabstractitemview_setIndexWidget')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: index_r
+            integer(c_int), value :: index_c
+            integer(c_long_long), value :: index_id
+            type(c_ptr), value :: index_m
+            type(c_ptr), value :: widget
+        end subroutine qtf_qabstractitemview_setIndexWidget
+
+        !> Open an editor on an item that stays open until `closePersistentEditor`.
+        !>
+        !> C: `void qtf_qabstractitemview_openPersistentEditorAt(void *self, int index_r, int index_c, long long index_id, void *index_m)`
+        subroutine qtf_qabstractitemview_openPersistentEditorAt(self, index_r, index_c, index_id, index_m) &
+                bind(C, name='qtf_qabstractitemview_openPersistentEditorAt')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: index_r
+            integer(c_int), value :: index_c
+            integer(c_long_long), value :: index_id
+            type(c_ptr), value :: index_m
+        end subroutine qtf_qabstractitemview_openPersistentEditorAt
+
+        !> Close an item's persistent editor.
+        !>
+        !> C: `void qtf_qabstractitemview_closePersistentEditorAt(void *self, int index_r, int index_c, long long index_id, void *index_m)`
+        subroutine qtf_qabstractitemview_closePersistentEditorAt(self, index_r, index_c, index_id, index_m) &
+                bind(C, name='qtf_qabstractitemview_closePersistentEditorAt')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: index_r
+            integer(c_int), value :: index_c
+            integer(c_long_long), value :: index_id
+            type(c_ptr), value :: index_m
+        end subroutine qtf_qabstractitemview_closePersistentEditorAt
+
+        !> True if an item has a persistent editor.
+        !>
+        !> C: `int qtf_qabstractitemview_isPersistentEditorOpenAt(void *self, int index_r, int index_c, long long index_id, void *index_m)`
+        function qtf_qabstractitemview_isPersistentEditorOpenAt(self, index_r, index_c, index_id, index_m) &
+                result(res) bind(C, name='qtf_qabstractitemview_isPersistentEditorOpenAt')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: index_r
+            integer(c_int), value :: index_c
+            integer(c_long_long), value :: index_id
+            type(c_ptr), value :: index_m
+            integer(c_int) :: res
+        end function qtf_qabstractitemview_isPersistentEditorOpenAt
 
         !> Edit every cell with `delegate`.
         !>
@@ -5532,6 +6094,21 @@ module qt_c_widgets
             integer(c_int), value :: node
             integer(c_int) :: res
         end function qtf_qtreeview_isNodeExpanded
+
+        !> The item of a QtfTreeModel's node in this view (through any proxy; not valid if it is not shown), e.g. for a QItemSelection.
+        !>
+        !> C: `void qtf_qtreeview_nodeIndex(void *self, int node, int *res_r, int *res_c, long long *res_id, qtf_handle *res_m)`
+        subroutine qtf_qtreeview_nodeIndex(self, node, res_r, res_c, res_id, res_m) &
+                bind(C, name='qtf_qtreeview_nodeIndex')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: node
+            integer(c_int), intent(out) :: res_r
+            integer(c_int), intent(out) :: res_c
+            integer(c_long_long), intent(out) :: res_id
+            type(c_ptr), intent(out) :: res_m
+        end subroutine qtf_qtreeview_nodeIndex
 
         !> Scroll so that the node is visible (expanding its parents).
         !>
@@ -6885,6 +7462,77 @@ module qt_c_widgets
             integer(c_int), value :: order
         end subroutine qtf_qtablewidget_sortItems
 
+        !> The widget shown in a cell (a null handle if none).
+        !>
+        !> C: `void *qtf_qtablewidget_cellWidget(void *self, int row, int column)`
+        function qtf_qtablewidget_cellWidget(self, row, column) result(res) bind(C, name='qtf_qtablewidget_cellWidget')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: row
+            integer(c_int), value :: column
+            type(c_ptr) :: res
+        end function qtf_qtablewidget_cellWidget
+
+        !> Show a widget in a cell, e.g. a combo box or a progress bar (the table takes ownership).
+        !>
+        !> C: `void qtf_qtablewidget_setCellWidget(void *self, int row, int column, void *widget)`
+        subroutine qtf_qtablewidget_setCellWidget(self, row, column, widget) &
+                bind(C, name='qtf_qtablewidget_setCellWidget')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: row
+            integer(c_int), value :: column
+            type(c_ptr), value :: widget
+        end subroutine qtf_qtablewidget_setCellWidget
+
+        !> Remove (and delete) the widget of a cell.
+        !>
+        !> C: `void qtf_qtablewidget_removeCellWidget(void *self, int row, int column)`
+        subroutine qtf_qtablewidget_removeCellWidget(self, row, column) &
+                bind(C, name='qtf_qtablewidget_removeCellWidget')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: row
+            integer(c_int), value :: column
+        end subroutine qtf_qtablewidget_removeCellWidget
+
+        !> Open an editor on a cell that stays open until `closePersistentEditor`.
+        !>
+        !> C: `void qtf_qtablewidget_openPersistentEditorItem(void *self, void *item)`
+        subroutine qtf_qtablewidget_openPersistentEditorItem(self, item) &
+                bind(C, name='qtf_qtablewidget_openPersistentEditorItem')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            type(c_ptr), value :: item
+        end subroutine qtf_qtablewidget_openPersistentEditorItem
+
+        !> Close a cell's persistent editor.
+        !>
+        !> C: `void qtf_qtablewidget_closePersistentEditorItem(void *self, void *item)`
+        subroutine qtf_qtablewidget_closePersistentEditorItem(self, item) &
+                bind(C, name='qtf_qtablewidget_closePersistentEditorItem')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            type(c_ptr), value :: item
+        end subroutine qtf_qtablewidget_closePersistentEditorItem
+
+        !> True if a cell has a persistent editor.
+        !>
+        !> C: `int qtf_qtablewidget_isPersistentEditorOpenItem(void *self, void *item)`
+        function qtf_qtablewidget_isPersistentEditorOpenItem(self, item) &
+                result(res) bind(C, name='qtf_qtablewidget_isPersistentEditorOpenItem')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            type(c_ptr), value :: item
+            integer(c_int) :: res
+        end function qtf_qtablewidget_isPersistentEditorOpenItem
+
         !> The first item (by row, then column) whose integer data (`item%setData`) is `value` (null if none).
         !>
         !> C: `void *qtf_qtablewidget_findData(void *self, int value)`
@@ -7486,6 +8134,48 @@ module qt_c_widgets
             type(c_ptr), value :: item
         end subroutine qtf_qtreewidget_setCurrentItem
 
+        !> The selected items (in no particular order).
+        !>
+        !> C: `void **qtf_qtreewidget_selectedItems(void *self, int *len)`
+        function qtf_qtreewidget_selectedItems(self, len) result(res) bind(C, name='qtf_qtreewidget_selectedItems')
+            import :: c_int, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), intent(out) :: len
+            type(c_ptr) :: res
+        end function qtf_qtreewidget_selectedItems
+
+        !> The model index of an item, e.g. for a QItemSelection.
+        !>
+        !> C: `void qtf_qtreewidget_indexFromItem(void *self, void *item, int column, int *res_r, int *res_c, long long *res_id, qtf_handle *res_m)`
+        subroutine qtf_qtreewidget_indexFromItem(self, item, column, res_r, res_c, res_id, res_m) &
+                bind(C, name='qtf_qtreewidget_indexFromItem')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            type(c_ptr), value :: item
+            integer(c_int), value :: column
+            integer(c_int), intent(out) :: res_r
+            integer(c_int), intent(out) :: res_c
+            integer(c_long_long), intent(out) :: res_id
+            type(c_ptr), intent(out) :: res_m
+        end subroutine qtf_qtreewidget_indexFromItem
+
+        !> The item of a model index (null if none).
+        !>
+        !> C: `void *qtf_qtreewidget_itemFromIndex(void *self, int index_r, int index_c, long long index_id, void *index_m)`
+        function qtf_qtreewidget_itemFromIndex(self, index_r, index_c, index_id, index_m) &
+                result(res) bind(C, name='qtf_qtreewidget_itemFromIndex')
+            import :: c_int, c_long_long, c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            integer(c_int), value :: index_r
+            integer(c_int), value :: index_c
+            integer(c_long_long), value :: index_id
+            type(c_ptr), value :: index_m
+            type(c_ptr) :: res
+        end function qtf_qtreewidget_itemFromIndex
+
         !> Remove (and delete) all items.
         !>
         !> C: `void qtf_qtreewidget_clear(void *self)`
@@ -7705,6 +8395,16 @@ module qt_c_widgets
             integer(c_int), intent(out) :: len
             type(c_ptr) :: res
         end function qtf_qtextedit_toMarkdown
+
+        !> The text document (owned by the editor), e.g. for its `setMarkdown` with QTextDocument_MarkdownNoHTML.
+        !>
+        !> C: `void *qtf_qtextedit_document(void *self)`
+        function qtf_qtextedit_document(self) result(res) bind(C, name='qtf_qtextedit_document')
+            import :: c_ptr
+            implicit none
+            type(c_ptr), value :: self
+            type(c_ptr) :: res
+        end function qtf_qtextedit_document
 
         !> Append a paragraph.
         !>
@@ -12061,39 +12761,40 @@ module qt_c_widgets
 
     end interface
 
-    public :: qtf_qapplication_new_args, qtf_qapplication_arguments, qtf_qapplication_exec
+    public :: qtf_qapplication_new_args, qtf_spin_set_text, qtf_qapplication_arguments, qtf_qapplication_exec
     public :: qtf_qapplication_quit, qtf_qapplication_processEvents, qtf_qapplication_activeModalWidget
     public :: qtf_qapplication_setAttribute, qtf_qapplication_testAttribute
-    public :: qtf_qapplication_setOrganizationName, qtf_qapplication_organizationName
-    public :: qtf_qapplication_setOrganizationDomain, qtf_qapplication_setApplicationName
-    public :: qtf_qapplication_applicationName, qtf_qapplication_setStyle, qtf_qapplication_styleName
-    public :: qtf_qapplication_setPalette, qtf_qapplication_palette, qtf_qwidget_setFont
-    public :: qtf_qwidget_fontFamily, qtf_qwidget_fontPointSize, qtf_qwidget_textWidth
-    public :: qtf_qwidget_lineHeight, qtf_qwidget_new, qtf_qwidget_show, qtf_qwidget_hide, qtf_qwidget_close
-    public :: qtf_qwidget_setVisible, qtf_qwidget_isVisible, qtf_qwidget_setEnabled, qtf_qwidget_isEnabled
-    public :: qtf_qwidget_resize, qtf_qwidget_width, qtf_qwidget_height, qtf_qwidget_setMinimumSize
-    public :: qtf_qwidget_setFixedSize, qtf_qwidget_setWindowTitle, qtf_qwidget_windowTitle
-    public :: qtf_qwidget_setToolTip, qtf_qwidget_setWindowFlag, qtf_qwidget_setWindowFlags
-    public :: qtf_qwidget_windowFlags, qtf_qwidget_testWindowFlag, qtf_qwidget_setAccessibleName
-    public :: qtf_qwidget_accessibleName, qtf_qwidget_setAccessibleDescription
-    public :: qtf_qwidget_accessibleDescription, qtf_qwidget_toolTip, qtf_qwidget_setStyleSheet
-    public :: qtf_qwidget_setFocus, qtf_qwidget_setLayout, qtf_qwidget_layout, qtf_qwidget_update
-    public :: qtf_qwidget_repaint, qtf_qwidget_setMouseTracking, qtf_qwidget_hasMouseTracking
-    public :: qtf_qwidget_setFocusPolicy, qtf_qwidget_hasFocus, qtf_qwidget_grab, qtf_qwidget_addAction
-    public :: qtf_qwidget_insertAction, qtf_qwidget_removeAction, qtf_qwidget_setMaximumSize
-    public :: qtf_qwidget_setMinimumWidth, qtf_qwidget_setMinimumHeight, qtf_qwidget_setMaximumWidth
-    public :: qtf_qwidget_setMaximumHeight, qtf_qwidget_setFixedWidth, qtf_qwidget_setFixedHeight
-    public :: qtf_qwidget_setSizePolicy, qtf_qwidget_minimumSizeHint, qtf_qwidget_updateGeometry
-    public :: qtf_qwidget_adjustSize, qtf_qwidget_setContentsMargins, qtf_qwidget_setWindowIcon
-    public :: qtf_qwidget_saveGeometry, qtf_qwidget_restoreGeometry, qtf_qwidget_isWindow
-    public :: qtf_qwidget_setCursor, qtf_qwidget_setCursorPixmap, qtf_qwidget_unsetCursor
-    public :: qtf_qwidget_cursorShape, qtf_qwidget_setAcceptDrops, qtf_qwidget_acceptDrops
-    public :: qtf_qwidget_screen, qtf_qwidget_devicePixelRatio, qtf_qwidget_createWindowContainer
-    public :: qtf_qwidget_showMaximized, qtf_qwidget_showMinimized, qtf_qwidget_showNormal
-    public :: qtf_qwidget_showFullScreen, qtf_qwidget_isMaximized, qtf_qwidget_isMinimized
-    public :: qtf_qwidget_activateWindow, qtf_qwidget_raise, qtf_qwidget_repolish, qtf_qwidget_x
-    public :: qtf_qwidget_y, qtf_qwidget_move, qtf_qwidget_pos, qtf_qwidget_movePoint, qtf_qwidget_size
-    public :: qtf_qwidget_resizeSize, qtf_qwidget_geometry, qtf_qwidget_setGeometry
+    public :: qtf_qapplication_startDragDistance, qtf_qapplication_setOrganizationName
+    public :: qtf_qapplication_organizationName, qtf_qapplication_setOrganizationDomain
+    public :: qtf_qapplication_setApplicationName, qtf_qapplication_applicationName
+    public :: qtf_qapplication_setStyle, qtf_qapplication_styleName, qtf_qapplication_setPalette
+    public :: qtf_qapplication_palette, qtf_qwidget_setFont, qtf_qwidget_fontFamily
+    public :: qtf_qwidget_fontPointSize, qtf_qwidget_textWidth, qtf_qwidget_lineHeight, qtf_qwidget_new
+    public :: qtf_qwidget_show, qtf_qwidget_hide, qtf_qwidget_close, qtf_qwidget_setVisible
+    public :: qtf_qwidget_isVisible, qtf_qwidget_setEnabled, qtf_qwidget_isEnabled, qtf_qwidget_resize
+    public :: qtf_qwidget_width, qtf_qwidget_height, qtf_qwidget_setMinimumSize, qtf_qwidget_setFixedSize
+    public :: qtf_qwidget_setWindowTitle, qtf_qwidget_windowTitle, qtf_qwidget_setToolTip
+    public :: qtf_qwidget_setWindowFlag, qtf_qwidget_setWindowFlags, qtf_qwidget_windowFlags
+    public :: qtf_qwidget_testWindowFlag, qtf_qwidget_setAccessibleName, qtf_qwidget_accessibleName
+    public :: qtf_qwidget_setAccessibleDescription, qtf_qwidget_accessibleDescription, qtf_qwidget_toolTip
+    public :: qtf_qwidget_setStyleSheet, qtf_qwidget_setFocus, qtf_qwidget_setLayout, qtf_qwidget_layout
+    public :: qtf_qwidget_update, qtf_qwidget_repaint, qtf_qwidget_setMouseTracking
+    public :: qtf_qwidget_hasMouseTracking, qtf_qwidget_setFocusPolicy, qtf_qwidget_hasFocus
+    public :: qtf_qwidget_grab, qtf_qwidget_addAction, qtf_qwidget_insertAction, qtf_qwidget_removeAction
+    public :: qtf_qwidget_setMaximumSize, qtf_qwidget_setMinimumWidth, qtf_qwidget_setMinimumHeight
+    public :: qtf_qwidget_setMaximumWidth, qtf_qwidget_setMaximumHeight, qtf_qwidget_setFixedWidth
+    public :: qtf_qwidget_setFixedHeight, qtf_qwidget_setSizePolicy, qtf_qwidget_minimumSizeHint
+    public :: qtf_qwidget_updateGeometry, qtf_qwidget_adjustSize, qtf_qwidget_setContentsMargins
+    public :: qtf_qwidget_setWindowIcon, qtf_qwidget_saveGeometry, qtf_qwidget_restoreGeometry
+    public :: qtf_qwidget_isWindow, qtf_qwidget_setCursor, qtf_qwidget_setCursorPixmap
+    public :: qtf_qwidget_unsetCursor, qtf_qwidget_cursorShape, qtf_qwidget_setAcceptDrops
+    public :: qtf_qwidget_acceptDrops, qtf_qwidget_screen, qtf_qwidget_devicePixelRatio
+    public :: qtf_qwidget_createWindowContainer, qtf_qwidget_windowHandle, qtf_qwidget_locale
+    public :: qtf_qwidget_setLocale, qtf_qwidget_showMaximized, qtf_qwidget_showMinimized
+    public :: qtf_qwidget_showNormal, qtf_qwidget_showFullScreen, qtf_qwidget_isMaximized
+    public :: qtf_qwidget_isMinimized, qtf_qwidget_activateWindow, qtf_qwidget_raise, qtf_qwidget_repolish
+    public :: qtf_qwidget_x, qtf_qwidget_y, qtf_qwidget_move, qtf_qwidget_pos, qtf_qwidget_movePoint
+    public :: qtf_qwidget_size, qtf_qwidget_resizeSize, qtf_qwidget_geometry, qtf_qwidget_setGeometry
     public :: qtf_qwidget_frameGeometry, qtf_qwidget_rect, qtf_qwidget_contentsRect, qtf_qwidget_sizeHint
     public :: qtf_qwidget_minimumSize, qtf_qwidget_maximumSize, qtf_qwidget_setMinimumSizeSize
     public :: qtf_qwidget_setMaximumSizeSize, qtf_qwidget_setFixedSizeSize, qtf_qwidget_contentsMargins
@@ -12124,31 +12825,31 @@ module qt_c_widgets
     public :: qtf_qdoublespinbox_minimum, qtf_qdoublespinbox_maximum, qtf_qdoublespinbox_setValue
     public :: qtf_qdoublespinbox_value, qtf_qdoublespinbox_setSingleStep, qtf_qdoublespinbox_singleStep
     public :: qtf_qdoublespinbox_setDecimals, qtf_qdoublespinbox_decimals, qtf_qdoublespinbox_setPrefix
-    public :: qtf_qdoublespinbox_setSuffix, qtf_qabstractslider_setRange, qtf_qabstractslider_minimum
-    public :: qtf_qabstractslider_maximum, qtf_qabstractslider_setValue, qtf_qabstractslider_value
-    public :: qtf_qabstractslider_isSliderDown, qtf_qabstractslider_setSingleStep
-    public :: qtf_qabstractslider_setPageStep, qtf_qabstractslider_setOrientation
-    public :: qtf_qabstractslider_orientation, qtf_qslider_new, qtf_qscrollbar_new, qtf_qscrollbar_pageStep
-    public :: qtf_qscrollbar_singleStep, qtf_qcombobox_new, qtf_qcombobox_addItem, qtf_qcombobox_insertItem
-    public :: qtf_qcombobox_removeItem, qtf_qcombobox_clear, qtf_qcombobox_count, qtf_qcombobox_currentIndex
-    public :: qtf_qcombobox_setCurrentIndex, qtf_qcombobox_currentText, qtf_qcombobox_setCurrentText
-    public :: qtf_qcombobox_itemText, qtf_qcombobox_findText, qtf_qcombobox_setEditable
-    public :: qtf_qcombobox_setPlaceholderText, qtf_qcombobox_placeholderText, qtf_qcombobox_setCompleter
-    public :: qtf_qlayout_setContentsMargins, qtf_qlayout_setContentsMarginsM, qtf_qlayout_contentsMargins
-    public :: qtf_qlayout_setSpacing, qtf_qlayout_spacing, qtf_qlayout_count, qtf_qboxlayout_addWidget
-    public :: qtf_qboxlayout_addLayout, qtf_qboxlayout_addStretch, qtf_qboxlayout_addSpacing
-    public :: qtf_qboxlayout_setStretchFactor, qtf_qboxlayout_setStretch, qtf_qvboxlayout_new
-    public :: qtf_qhboxlayout_new, qtf_qgridlayout_new, qtf_qgridlayout_addWidget, qtf_qgridlayout_addLayout
-    public :: qtf_qgridlayout_setRowStretch, qtf_qgridlayout_setColumnStretch, qtf_qgridlayout_rowCount
-    public :: qtf_qgridlayout_columnCount, qtf_qstackedlayout_new, qtf_qstackedlayout_addWidget
-    public :: qtf_qstackedlayout_insertWidget, qtf_qstackedlayout_removeWidget
-    public :: qtf_qstackedlayout_currentIndex, qtf_qstackedlayout_setCurrentIndex
-    public :: qtf_qstackedlayout_setCurrentWidget, qtf_qstackedlayout_currentWidget
-    public :: qtf_qstackedlayout_widget, qtf_qstackedlayout_setStackingMode, qtf_qstackedlayout_stackingMode
-    public :: qtf_qstatusbar_showMessage, qtf_qstatusbar_clearMessage, qtf_qstatusbar_currentMessage
-    public :: qtf_qmainwindow_new, qtf_qmainwindow_setCentralWidget, qtf_qmainwindow_centralWidget
-    public :: qtf_qmainwindow_statusBar, qtf_qmainwindow_menuBar, qtf_qmainwindow_addToolBar
-    public :: qtf_qmainwindow_addDockWidget, qtf_qmainwindow_removeDockWidget
+    public :: qtf_qdoublespinbox_setSuffix, qtf_qdoublespinbox_cleanText, qtf_qdoublespinbox_interpretText
+    public :: qtf_qabstractslider_setRange, qtf_qabstractslider_minimum, qtf_qabstractslider_maximum
+    public :: qtf_qabstractslider_setValue, qtf_qabstractslider_value, qtf_qabstractslider_isSliderDown
+    public :: qtf_qabstractslider_setSingleStep, qtf_qabstractslider_setPageStep
+    public :: qtf_qabstractslider_setOrientation, qtf_qabstractslider_orientation, qtf_qslider_new
+    public :: qtf_qscrollbar_new, qtf_qscrollbar_pageStep, qtf_qscrollbar_singleStep, qtf_qcombobox_new
+    public :: qtf_qcombobox_addItem, qtf_qcombobox_insertItem, qtf_qcombobox_removeItem, qtf_qcombobox_clear
+    public :: qtf_qcombobox_count, qtf_qcombobox_currentIndex, qtf_qcombobox_setCurrentIndex
+    public :: qtf_qcombobox_currentText, qtf_qcombobox_setCurrentText, qtf_qcombobox_itemText
+    public :: qtf_qcombobox_findText, qtf_qcombobox_setEditable, qtf_qcombobox_setPlaceholderText
+    public :: qtf_qcombobox_placeholderText, qtf_qcombobox_setCompleter, qtf_qlayout_setContentsMargins
+    public :: qtf_qlayout_setContentsMarginsM, qtf_qlayout_contentsMargins, qtf_qlayout_setSpacing
+    public :: qtf_qlayout_spacing, qtf_qlayout_count, qtf_qboxlayout_addWidget, qtf_qboxlayout_addLayout
+    public :: qtf_qboxlayout_addStretch, qtf_qboxlayout_addSpacing, qtf_qboxlayout_setStretchFactor
+    public :: qtf_qboxlayout_setStretch, qtf_qvboxlayout_new, qtf_qhboxlayout_new, qtf_qgridlayout_new
+    public :: qtf_qgridlayout_addWidget, qtf_qgridlayout_addLayout, qtf_qgridlayout_setRowStretch
+    public :: qtf_qgridlayout_setColumnStretch, qtf_qgridlayout_rowCount, qtf_qgridlayout_columnCount
+    public :: qtf_qstackedlayout_new, qtf_qstackedlayout_addWidget, qtf_qstackedlayout_insertWidget
+    public :: qtf_qstackedlayout_removeWidget, qtf_qstackedlayout_currentIndex
+    public :: qtf_qstackedlayout_setCurrentIndex, qtf_qstackedlayout_setCurrentWidget
+    public :: qtf_qstackedlayout_currentWidget, qtf_qstackedlayout_widget, qtf_qstackedlayout_setStackingMode
+    public :: qtf_qstackedlayout_stackingMode, qtf_qstatusbar_showMessage, qtf_qstatusbar_clearMessage
+    public :: qtf_qstatusbar_currentMessage, qtf_qmainwindow_new, qtf_qmainwindow_setCentralWidget
+    public :: qtf_qmainwindow_centralWidget, qtf_qmainwindow_statusBar, qtf_qmainwindow_menuBar
+    public :: qtf_qmainwindow_addToolBar, qtf_qmainwindow_addDockWidget, qtf_qmainwindow_removeDockWidget
     public :: qtf_qmainwindow_tabifyDockWidget, qtf_qmainwindow_tabifiedDockWidgets
     public :: qtf_qmainwindow_splitDockWidget, qtf_qmainwindow_resizeDocks, qtf_qmainwindow_dockWidgetArea
     public :: qtf_qmainwindow_setCorner, qtf_qmainwindow_corner, qtf_qmainwindow_setTabPosition
@@ -12171,7 +12872,18 @@ module qt_c_widgets
     public :: qtf_qfiledialog_getOpenFileName, qtf_qfiledialog_getOpenFileNames
     public :: qtf_qfiledialog_getSaveFileName, qtf_qfiledialog_getExistingDirectory
     public :: qtf_qabstractitemmodel_rowCount, qtf_qabstractitemmodel_columnCount
-    public :: qtf_qabstractitemmodel_isDragSource, qtf_qtfmodelrequest_setText, qtf_qtfmodelrequest_setNumber
+    public :: qtf_qabstractitemmodel_index, qtf_qabstractitemmodel_parentIndex, qtf_qabstractitemmodel_data
+    public :: qtf_qabstractitemmodel_isDragSource, qtf_qitemselection_delete, qtf_qitemselection_new
+    public :: qtf_qitemselection_fromRange, qtf_qitemselection_select, qtf_qitemselection_merge
+    public :: qtf_qitemselection_contains, qtf_qitemselection_count, qtf_qitemselection_isEmpty
+    public :: qtf_qitemselection_clear, qtf_qitemselection_indexes, qtf_qitemselectionmodel_new
+    public :: qtf_qitemselectionmodel_selectItems, qtf_qitemselectionmodel_selectIndex
+    public :: qtf_qitemselectionmodel_setCurrentIndex, qtf_qitemselectionmodel_currentIndex
+    public :: qtf_qitemselectionmodel_clearSelection, qtf_qitemselectionmodel_clearAll
+    public :: qtf_qitemselectionmodel_hasSelection, qtf_qitemselectionmodel_isSelected
+    public :: qtf_qitemselectionmodel_isRowSelected, qtf_qitemselectionmodel_selection
+    public :: qtf_qitemselectionmodel_selectedIndexes, qtf_qitemselectionmodel_selectedRows
+    public :: qtf_qitemselectionmodel_model, qtf_qtfmodelrequest_setText, qtf_qtfmodelrequest_setNumber
     public :: qtf_qtfmodelrequest_setInt, qtf_qtfmodelrequest_setIcon, qtf_qtfmodelrequest_setIconColor
     public :: qtf_qtfmodelrequest_setChecked, qtf_qtfmodelrequest_setToolTip
     public :: qtf_qtfmodelrequest_setStatusTip, qtf_qtfmodelrequest_setForeground
@@ -12190,7 +12902,12 @@ module qt_c_widgets
     public :: qtf_qtftablemodel_isChecked, qtf_qtftablemodel_setChecked, qtf_qtftablemodel_toolTip
     public :: qtf_qtftablemodel_setDragEnabled, qtf_qtftablemodel_setDropEnabled
     public :: qtf_qtftablemodel_setDropFormats, qtf_qtftablemodel_mimeData, qtf_qtflistmodel_new
-    public :: qtf_qabstractitemview_setModel, qtf_qabstractitemview_setItemDelegate
+    public :: qtf_qabstractitemview_setModel, qtf_qabstractitemview_model
+    public :: qtf_qabstractitemview_selectionModel, qtf_qabstractitemview_selectAll
+    public :: qtf_qabstractitemview_currentIndex, qtf_qabstractitemview_setCurrentIndex
+    public :: qtf_qabstractitemview_indexWidget, qtf_qabstractitemview_setIndexWidget
+    public :: qtf_qabstractitemview_openPersistentEditorAt, qtf_qabstractitemview_closePersistentEditorAt
+    public :: qtf_qabstractitemview_isPersistentEditorOpenAt, qtf_qabstractitemview_setItemDelegate
     public :: qtf_qabstractitemview_setItemDelegateForColumn, qtf_qabstractitemview_edit
     public :: qtf_qabstractitemview_setAlternatingRowColors, qtf_qabstractitemview_setIconSize
     public :: qtf_qabstractitemview_setSelectionMode, qtf_qabstractitemview_setSelectionBehavior
@@ -12232,18 +12949,18 @@ module qt_c_widgets
     public :: qtf_qlistview_setModelColumn, qtf_qlistview_setRowHidden, qtf_qlistview_currentRow
     public :: qtf_qlistview_setCurrentRow, qtf_qlistview_scrollToRow, qtf_qtreeview_new
     public :: qtf_qtreeview_currentNode, qtf_qtreeview_setCurrentNode, qtf_qtreeview_expandNode
-    public :: qtf_qtreeview_collapseNode, qtf_qtreeview_isNodeExpanded, qtf_qtreeview_scrollToNode
-    public :: qtf_qtreeview_currentFilePath, qtf_qtreeview_setCurrentFile, qtf_qtreeview_setRootPath
-    public :: qtf_qtreeview_header, qtf_qtreeview_expandAll, qtf_qtreeview_collapseAll
-    public :: qtf_qtreeview_expandToDepth, qtf_qtreeview_setHeaderHidden, qtf_qtreeview_setRootIsDecorated
-    public :: qtf_qtreeview_setUniformRowHeights, qtf_qtreeview_setAnimated, qtf_qtreeview_setIndentation
-    public :: qtf_qtreeview_resizeColumnToContents, qtf_qtreeview_setColumnWidth
-    public :: qtf_qtreeview_setColumnHidden, qtf_qtreeview_setSortingEnabled, qtf_qtreeview_sortByColumn
-    public :: qtf_qtftreemodel_new, qtf_qtftreemodel_setParents, qtf_qtftreemodel_appendNode
-    public :: qtf_qtftreemodel_nodeCount, qtf_qtftreemodel_parentNode, qtf_qtftreemodel_childCount
-    public :: qtf_qtftreemodel_setColumnCount, qtf_qtftreemodel_setHeaderLabels, qtf_qtftreemodel_setEditable
-    public :: qtf_qtftreemodel_refresh, qtf_qtftreemodel_refreshNode, qtf_qtftreemodel_dataText
-    public :: qtf_qtftreemodel_setDragEnabled, qtf_qtftreemodel_setDropEnabled
+    public :: qtf_qtreeview_collapseNode, qtf_qtreeview_isNodeExpanded, qtf_qtreeview_nodeIndex
+    public :: qtf_qtreeview_scrollToNode, qtf_qtreeview_currentFilePath, qtf_qtreeview_setCurrentFile
+    public :: qtf_qtreeview_setRootPath, qtf_qtreeview_header, qtf_qtreeview_expandAll
+    public :: qtf_qtreeview_collapseAll, qtf_qtreeview_expandToDepth, qtf_qtreeview_setHeaderHidden
+    public :: qtf_qtreeview_setRootIsDecorated, qtf_qtreeview_setUniformRowHeights, qtf_qtreeview_setAnimated
+    public :: qtf_qtreeview_setIndentation, qtf_qtreeview_resizeColumnToContents
+    public :: qtf_qtreeview_setColumnWidth, qtf_qtreeview_setColumnHidden, qtf_qtreeview_setSortingEnabled
+    public :: qtf_qtreeview_sortByColumn, qtf_qtftreemodel_new, qtf_qtftreemodel_setParents
+    public :: qtf_qtftreemodel_appendNode, qtf_qtftreemodel_nodeCount, qtf_qtftreemodel_parentNode
+    public :: qtf_qtftreemodel_childCount, qtf_qtftreemodel_setColumnCount, qtf_qtftreemodel_setHeaderLabels
+    public :: qtf_qtftreemodel_setEditable, qtf_qtftreemodel_refresh, qtf_qtftreemodel_refreshNode
+    public :: qtf_qtftreemodel_dataText, qtf_qtftreemodel_setDragEnabled, qtf_qtftreemodel_setDropEnabled
     public :: qtf_qtftreemodel_setDropFormats, qtf_qtftreemodel_mimeData, qtf_qsortfilterproxymodel_new
     public :: qtf_qsortfilterproxymodel_setSourceModel, qtf_qsortfilterproxymodel_setFilterFixedString
     public :: qtf_qsortfilterproxymodel_setFilterRegularExpression
@@ -12280,61 +12997,64 @@ module qt_c_widgets
     public :: qtf_qtablewidget_setVerticalHeaderLabels, qtf_qtablewidget_clearContents
     public :: qtf_qtablewidget_clear, qtf_qtablewidget_insertRow, qtf_qtablewidget_removeRow
     public :: qtf_qtablewidget_insertColumn, qtf_qtablewidget_removeColumn
-    public :: qtf_qtablewidget_setSortingEnabled, qtf_qtablewidget_sortItems, qtf_qtablewidget_findData
-    public :: qtf_qlistwidget_new, qtf_qlistwidget_addItem, qtf_qlistwidget_addItems
-    public :: qtf_qlistwidget_insertItem, qtf_qlistwidget_takeItem, qtf_qlistwidget_count
-    public :: qtf_qlistwidget_currentRow, qtf_qlistwidget_setCurrentRow, qtf_qlistwidget_itemText
-    public :: qtf_qlistwidget_setItemText, qtf_qlistwidget_clear, qtf_qlistwidget_setSortingEnabled
-    public :: qtf_qlistwidget_sortItems, qtf_qlistwidget_setItemData, qtf_qlistwidget_setItemStringData
-    public :: qtf_qlistwidget_itemData, qtf_qlistwidget_itemStringData, qtf_qlistwidget_findData
-    public :: qtf_qtreewidgetitem_new, qtf_qtreewidgetitem_newInTree, qtf_qtreewidgetitem_newChild
-    public :: qtf_qtreewidgetitem_setText, qtf_qtreewidgetitem_text, qtf_qtreewidgetitem_columnCount
-    public :: qtf_qtreewidgetitem_childCount, qtf_qtreewidgetitem_child, qtf_qtreewidgetitem_addChild
-    public :: qtf_qtreewidgetitem_parent, qtf_qtreewidgetitem_setExpanded, qtf_qtreewidgetitem_isExpanded
-    public :: qtf_qtreewidgetitem_setToolTip, qtf_qtreewidgetitem_setIcon, qtf_qtreewidgetitem_setFlags
-    public :: qtf_qtreewidgetitem_setData, qtf_qtreewidgetitem_setStringData, qtf_qtreewidgetitem_data
-    public :: qtf_qtreewidgetitem_stringData, qtf_qtreewidgetitem_indexOfChild, qtf_qtreewidgetitem_takeChild
-    public :: qtf_qtreewidgetitem_setHidden, qtf_qtreewidgetitem_isHidden, qtf_qtreewidgetitem_setSelected
-    public :: qtf_qtreewidgetitem_isSelected, qtf_qtreewidget_new, qtf_qtreewidget_header
-    public :: qtf_qtreewidget_setColumnCount, qtf_qtreewidget_columnCount, qtf_qtreewidget_setHeaderLabels
-    public :: qtf_qtreewidget_setHeaderHidden, qtf_qtreewidget_addTopLevelItem
-    public :: qtf_qtreewidget_topLevelItemCount, qtf_qtreewidget_topLevelItem, qtf_qtreewidget_currentItem
-    public :: qtf_qtreewidget_setCurrentItem, qtf_qtreewidget_clear, qtf_qtreewidget_expandAll
-    public :: qtf_qtreewidget_collapseAll, qtf_qtreewidget_resizeColumnToContents
-    public :: qtf_qtreewidget_setSortingEnabled, qtf_qtreewidget_sortItems, qtf_qtreewidget_findData
-    public :: qtf_qtreewidget_scrollToItem, qtf_qtreewidget_itemAt, qtf_qtreewidget_itemAtPoint
-    public :: qtf_qtreewidget_visualItemRect, qtf_qtreewidget_takeTopLevelItem
-    public :: qtf_qtreewidget_indexOfTopLevelItem, qtf_qtextedit_new, qtf_qtextedit_setPlainText
-    public :: qtf_qtextedit_toPlainText, qtf_qtextedit_setHtml, qtf_qtextedit_toHtml
-    public :: qtf_qtextedit_setMarkdown, qtf_qtextedit_toMarkdown, qtf_qtextedit_append
-    public :: qtf_qtextedit_insertPlainText, qtf_qtextedit_clear, qtf_qtextedit_setReadOnly
-    public :: qtf_qtextedit_isReadOnly, qtf_qtextedit_setPlaceholderText, qtf_qtextedit_setLineWrapMode
-    public :: qtf_qtextedit_selectAll, qtf_qtextedit_undo, qtf_qtextedit_redo, qtf_qplaintextedit_new
-    public :: qtf_qplaintextedit_setPlainText, qtf_qplaintextedit_toPlainText
-    public :: qtf_qplaintextedit_appendPlainText, qtf_qplaintextedit_insertPlainText
-    public :: qtf_qplaintextedit_clear, qtf_qplaintextedit_setReadOnly, qtf_qplaintextedit_isReadOnly
-    public :: qtf_qplaintextedit_setPlaceholderText, qtf_qplaintextedit_setMaximumBlockCount
-    public :: qtf_qplaintextedit_maximumBlockCount, qtf_qplaintextedit_blockCount
-    public :: qtf_qplaintextedit_setLineWrapMode, qtf_qplaintextedit_selectAll, qtf_qplaintextedit_undo
-    public :: qtf_qplaintextedit_redo, qtf_qplaintextedit_cut, qtf_qplaintextedit_copy
-    public :: qtf_qplaintextedit_paste, qtf_qplaintextedit_document, qtf_qplaintextedit_textCursor
-    public :: qtf_qplaintextedit_setTextCursor, qtf_qplaintextedit_cursorPosition
-    public :: qtf_qplaintextedit_setCursorPosition, qtf_qplaintextedit_cursorForPosition
-    public :: qtf_qplaintextedit_positionAt, qtf_qplaintextedit_cursorRect, qtf_qplaintextedit_cursorRectAt
-    public :: qtf_qplaintextedit_centerCursor, qtf_qplaintextedit_ensureCursorVisible
-    public :: qtf_qplaintextedit_find, qtf_qplaintextedit_findRegularExpression
-    public :: qtf_qplaintextedit_setTabStopDistance, qtf_qplaintextedit_tabStopDistance
-    public :: qtf_qplaintextedit_setOverwriteMode, qtf_qplaintextedit_overwriteMode
-    public :: qtf_qplaintextedit_setCursorWidth, qtf_qplaintextedit_setCenterOnScroll
-    public :: qtf_qplaintextedit_setUndoRedoEnabled, qtf_qplaintextedit_addExtraSelection
-    public :: qtf_qplaintextedit_addExtraSelections, qtf_qplaintextedit_clearExtraSelections
-    public :: qtf_qplaintextedit_extraSelectionCount, qtf_qtfplaintextedit_new
-    public :: qtf_qtfplaintextedit_firstVisibleBlockNumber, qtf_qtfplaintextedit_lastVisibleBlockNumber
-    public :: qtf_qtfplaintextedit_blockBoundingGeometry, qtf_qtfplaintextedit_contentOffset
-    public :: qtf_qtfplaintextedit_setViewportMargins, qtf_qtfplaintextedit_viewportMargins
-    public :: qtf_qtfplaintextedit_setGutterWidth, qtf_qtfplaintextedit_gutterWidth
-    public :: qtf_qtfplaintextedit_gutter, qtf_qtabwidget_new, qtf_qtabwidget_addTab
-    public :: qtf_qtabwidget_insertTab, qtf_qtabwidget_removeTab, qtf_qtabwidget_count
+    public :: qtf_qtablewidget_setSortingEnabled, qtf_qtablewidget_sortItems, qtf_qtablewidget_cellWidget
+    public :: qtf_qtablewidget_setCellWidget, qtf_qtablewidget_removeCellWidget
+    public :: qtf_qtablewidget_openPersistentEditorItem, qtf_qtablewidget_closePersistentEditorItem
+    public :: qtf_qtablewidget_isPersistentEditorOpenItem, qtf_qtablewidget_findData, qtf_qlistwidget_new
+    public :: qtf_qlistwidget_addItem, qtf_qlistwidget_addItems, qtf_qlistwidget_insertItem
+    public :: qtf_qlistwidget_takeItem, qtf_qlistwidget_count, qtf_qlistwidget_currentRow
+    public :: qtf_qlistwidget_setCurrentRow, qtf_qlistwidget_itemText, qtf_qlistwidget_setItemText
+    public :: qtf_qlistwidget_clear, qtf_qlistwidget_setSortingEnabled, qtf_qlistwidget_sortItems
+    public :: qtf_qlistwidget_setItemData, qtf_qlistwidget_setItemStringData, qtf_qlistwidget_itemData
+    public :: qtf_qlistwidget_itemStringData, qtf_qlistwidget_findData, qtf_qtreewidgetitem_new
+    public :: qtf_qtreewidgetitem_newInTree, qtf_qtreewidgetitem_newChild, qtf_qtreewidgetitem_setText
+    public :: qtf_qtreewidgetitem_text, qtf_qtreewidgetitem_columnCount, qtf_qtreewidgetitem_childCount
+    public :: qtf_qtreewidgetitem_child, qtf_qtreewidgetitem_addChild, qtf_qtreewidgetitem_parent
+    public :: qtf_qtreewidgetitem_setExpanded, qtf_qtreewidgetitem_isExpanded, qtf_qtreewidgetitem_setToolTip
+    public :: qtf_qtreewidgetitem_setIcon, qtf_qtreewidgetitem_setFlags, qtf_qtreewidgetitem_setData
+    public :: qtf_qtreewidgetitem_setStringData, qtf_qtreewidgetitem_data, qtf_qtreewidgetitem_stringData
+    public :: qtf_qtreewidgetitem_indexOfChild, qtf_qtreewidgetitem_takeChild, qtf_qtreewidgetitem_setHidden
+    public :: qtf_qtreewidgetitem_isHidden, qtf_qtreewidgetitem_setSelected, qtf_qtreewidgetitem_isSelected
+    public :: qtf_qtreewidget_new, qtf_qtreewidget_header, qtf_qtreewidget_setColumnCount
+    public :: qtf_qtreewidget_columnCount, qtf_qtreewidget_setHeaderLabels, qtf_qtreewidget_setHeaderHidden
+    public :: qtf_qtreewidget_addTopLevelItem, qtf_qtreewidget_topLevelItemCount
+    public :: qtf_qtreewidget_topLevelItem, qtf_qtreewidget_currentItem, qtf_qtreewidget_setCurrentItem
+    public :: qtf_qtreewidget_selectedItems, qtf_qtreewidget_indexFromItem, qtf_qtreewidget_itemFromIndex
+    public :: qtf_qtreewidget_clear, qtf_qtreewidget_expandAll, qtf_qtreewidget_collapseAll
+    public :: qtf_qtreewidget_resizeColumnToContents, qtf_qtreewidget_setSortingEnabled
+    public :: qtf_qtreewidget_sortItems, qtf_qtreewidget_findData, qtf_qtreewidget_scrollToItem
+    public :: qtf_qtreewidget_itemAt, qtf_qtreewidget_itemAtPoint, qtf_qtreewidget_visualItemRect
+    public :: qtf_qtreewidget_takeTopLevelItem, qtf_qtreewidget_indexOfTopLevelItem, qtf_qtextedit_new
+    public :: qtf_qtextedit_setPlainText, qtf_qtextedit_toPlainText, qtf_qtextedit_setHtml
+    public :: qtf_qtextedit_toHtml, qtf_qtextedit_setMarkdown, qtf_qtextedit_toMarkdown
+    public :: qtf_qtextedit_document, qtf_qtextedit_append, qtf_qtextedit_insertPlainText
+    public :: qtf_qtextedit_clear, qtf_qtextedit_setReadOnly, qtf_qtextedit_isReadOnly
+    public :: qtf_qtextedit_setPlaceholderText, qtf_qtextedit_setLineWrapMode, qtf_qtextedit_selectAll
+    public :: qtf_qtextedit_undo, qtf_qtextedit_redo, qtf_qplaintextedit_new, qtf_qplaintextedit_setPlainText
+    public :: qtf_qplaintextedit_toPlainText, qtf_qplaintextedit_appendPlainText
+    public :: qtf_qplaintextedit_insertPlainText, qtf_qplaintextedit_clear, qtf_qplaintextedit_setReadOnly
+    public :: qtf_qplaintextedit_isReadOnly, qtf_qplaintextedit_setPlaceholderText
+    public :: qtf_qplaintextedit_setMaximumBlockCount, qtf_qplaintextedit_maximumBlockCount
+    public :: qtf_qplaintextedit_blockCount, qtf_qplaintextedit_setLineWrapMode, qtf_qplaintextedit_selectAll
+    public :: qtf_qplaintextedit_undo, qtf_qplaintextedit_redo, qtf_qplaintextedit_cut
+    public :: qtf_qplaintextedit_copy, qtf_qplaintextedit_paste, qtf_qplaintextedit_document
+    public :: qtf_qplaintextedit_textCursor, qtf_qplaintextedit_setTextCursor
+    public :: qtf_qplaintextedit_cursorPosition, qtf_qplaintextedit_setCursorPosition
+    public :: qtf_qplaintextedit_cursorForPosition, qtf_qplaintextedit_positionAt
+    public :: qtf_qplaintextedit_cursorRect, qtf_qplaintextedit_cursorRectAt, qtf_qplaintextedit_centerCursor
+    public :: qtf_qplaintextedit_ensureCursorVisible, qtf_qplaintextedit_find
+    public :: qtf_qplaintextedit_findRegularExpression, qtf_qplaintextedit_setTabStopDistance
+    public :: qtf_qplaintextedit_tabStopDistance, qtf_qplaintextedit_setOverwriteMode
+    public :: qtf_qplaintextedit_overwriteMode, qtf_qplaintextedit_setCursorWidth
+    public :: qtf_qplaintextedit_setCenterOnScroll, qtf_qplaintextedit_setUndoRedoEnabled
+    public :: qtf_qplaintextedit_addExtraSelection, qtf_qplaintextedit_addExtraSelections
+    public :: qtf_qplaintextedit_clearExtraSelections, qtf_qplaintextedit_extraSelectionCount
+    public :: qtf_qtfplaintextedit_new, qtf_qtfplaintextedit_firstVisibleBlockNumber
+    public :: qtf_qtfplaintextedit_lastVisibleBlockNumber, qtf_qtfplaintextedit_blockBoundingGeometry
+    public :: qtf_qtfplaintextedit_contentOffset, qtf_qtfplaintextedit_setViewportMargins
+    public :: qtf_qtfplaintextedit_viewportMargins, qtf_qtfplaintextedit_setGutterWidth
+    public :: qtf_qtfplaintextedit_gutterWidth, qtf_qtfplaintextedit_gutter, qtf_qtabwidget_new
+    public :: qtf_qtabwidget_addTab, qtf_qtabwidget_insertTab, qtf_qtabwidget_removeTab, qtf_qtabwidget_count
     public :: qtf_qtabwidget_currentIndex, qtf_qtabwidget_setCurrentIndex, qtf_qtabwidget_setCurrentWidget
     public :: qtf_qtabwidget_widget, qtf_qtabwidget_setTabText, qtf_qtabwidget_tabText
     public :: qtf_qtabwidget_setTabToolTip, qtf_qtabwidget_setTabIcon, qtf_qtabwidget_setTabEnabled

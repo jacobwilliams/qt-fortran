@@ -27,8 +27,10 @@
 #include <QFontInfo>
 #include <QFontMetrics>
 #include <QGuiApplication>
+#include <QIODevice>
 #include <QIcon>
 #include <QImage>
+#include <QImageReader>
 #include <QIntValidator>
 #include <QKeyEvent>
 #include <QKeySequence>
@@ -91,6 +93,14 @@ enum : int {
     QTF_SIG_QSHORTCUT_ACTIVATEDAMBIGUOUSLY = 2019,
     QTF_SIG_QSVGRENDERER_REPAINTNEEDED = 2020,
 };
+
+// Save an image to a device or a file; an empty format is taken from the file's
+// extension, and a quality < 0 is the format's default.
+template <typename Target>
+static bool qtf_save_image(const QImage *img, Target target, const QString &format, int quality) {
+    const QByteArray f = format.toLatin1();
+    return img->save(target, f.isEmpty() ? nullptr : f.constData(), quality);
+}
 
 // Load an SVG file, or SVG text (starting with '<'), into a renderer.
 static QSvgRenderer *qtf_svg_load(QSvgRenderer *r, const QString &source) {
@@ -433,9 +443,14 @@ QTF_API void qtf_qimage_pixelColor(void *self, int x, int y, int *r, int *g, int
     as<QImage>(self)->pixelColor(x, y).getRgb(r, g, b, a);
 }
 
-// A new, uninitialized ARGB32 image; `fill` it before use.
-QTF_API void *qtf_qimage_new(int width, int height) {
-    return new QImage(width, height, QImage::Format_ARGB32_Premultiplied);
+// A new, uninitialized image (QImage_Format_*; default: ARGB32, premultiplied); `fill` it before use.
+QTF_API void *qtf_qimage_new(int width, int height, int format) {
+    return new QImage(width, height, QImage::Format(format));
+}
+
+// An image using the pixels at address `data` in place, `bytesPerLine` bytes per row, the top row first. The memory is not copied or freed: it must outlive the image (`copy` makes an independent one). Null if the layout is not valid.
+QTF_API void *qtf_qimage_fromBuffer(void *data, int width, int height, int bytesPerLine, int format) {
+    return new QImage(static_cast<uchar *>(data), width, height, qsizetype(bytesPerLine), QImage::Format(format));
 }
 
 // Load an image file; check `isNull()` for failure.
@@ -466,9 +481,112 @@ QTF_API void qtf_qimage_setPixelColor(void *self, int x, int y, int color_r, int
     as<QImage>(self)->setPixelColor(x, y, QColor(color_r, color_g, color_b, color_a));
 }
 
-// Save to a file; the format follows the extension (.png, .jpg, ...).
-QTF_API int qtf_qimage_save(void *self, const char *fileName, int fileName_len) {
-    return qtf_bool(as<QImage>(self)->save(qtf_qstring(fileName, fileName_len)));
+// Save to a file; the format follows the extension (.png, .jpg, ...) unless given ('PNG', 'JPG', ...). `quality`: 0 (small file) to 100, or -1 for the format's default.
+QTF_API int qtf_qimage_saveFile(void *self, const char *fileName, int fileName_len, const char *format, int format_len, int quality) {
+    return qtf_bool(qtf_save_image(as<QImage>(self), qtf_qstring(fileName, fileName_len), qtf_qstring(format, format_len), quality));
+}
+
+// Write the image to a device open for writing, e.g. a QBuffer to encode it in memory, in `format` ('PNG', 'JPG', ...).
+QTF_API int qtf_qimage_saveDevice(void *self, void *device, const char *format, int format_len, int quality) {
+    return qtf_bool(qtf_save_image(as<QImage>(self), as<QIODevice>(device), qtf_qstring(format, format_len), quality));
+}
+
+// How the pixels are stored: a QImage_Format_* constant (QImage_Format_Invalid for a null image).
+QTF_API int qtf_qimage_format(void *self) { return int(as<QImage>(self)->format()); }
+
+// Bits per pixel.
+QTF_API int qtf_qimage_depth(void *self) { return as<QImage>(self)->depth(); }
+
+// True if the format has transparency.
+QTF_API int qtf_qimage_hasAlphaChannel(void *self) { return qtf_bool(as<QImage>(self)->hasAlphaChannel()); }
+
+// A new image with the same picture in another format (delete it when done).
+QTF_API void *qtf_qimage_convertToFormat(void *self, int format) {
+    return new QImage(as<QImage>(self)->convertToFormat(QImage::Format(format)));
+}
+
+// A new image with its own copy of the pixels (delete it when done).
+QTF_API void *qtf_qimage_copy(void *self) { return new QImage(as<QImage>(self)->copy()); }
+
+// Bytes from one row to the next: at least width*depth/8 (rows of a new image are padded to a multiple of 4 bytes).
+QTF_API int qtf_qimage_bytesPerLine(void *self) { return int(as<QImage>(self)->bytesPerLine()); }
+
+// The size of the pixels in bytes: height*bytesPerLine.
+QTF_API long long qtf_qimage_sizeInBytes(void *self) {
+    return static_cast<long long>(as<QImage>(self)->sizeInBytes());
+}
+
+// The address of the pixels, to read and write them (row by row from the top; c_null_ptr for a null image). See also `pixels`.
+QTF_API void *qtf_qimage_bits(void *self) { return qtf_address(as<QImage>(self)->bits()); }
+
+// The address of the pixels, only to read them (never makes a copy).
+QTF_API void *qtf_qimage_constBits(void *self) { return qtf_address(as<QImage>(self)->constBits()); }
+
+// ---------------------------------------------------------------------------
+// QImageReader
+
+// Release an image reader.
+QTF_API void qtf_qimagereader_delete(void *self) { delete as<QImageReader>(self); }
+
+// Read from a device open for reading. The format is recognized from the contents, unless given ('PNG', 'JPG', ...).
+QTF_API void *qtf_qimagereader_fromDevice(void *device, const char *format, int format_len) {
+    return new QImageReader(as<QIODevice>(device), qtf_qstring(format, format_len).toLatin1());
+}
+
+// Read from a file.
+QTF_API void *qtf_qimagereader_fromFile(const char *fileName, int fileName_len, const char *format, int format_len) {
+    return new QImageReader(qtf_qstring(fileName, fileName_len), qtf_qstring(format, format_len).toLatin1());
+}
+
+// True if there is an image that can be read.
+QTF_API int qtf_qimagereader_canRead(void *self) { return qtf_bool(as<QImageReader>(self)->canRead()); }
+
+// The image's size, usually without decoding it (from the file header; -1 x -1 if that is not possible).
+QTF_API void qtf_qimagereader_size(void *self, int *res_width, int *res_height) {
+    const auto v_ = as<QImageReader>(self)->size();
+    *res_width = v_.width();
+    *res_height = v_.height();
+}
+
+// Read the image (null on an error: see `errorString`); delete it when done.
+QTF_API void *qtf_qimagereader_read(void *self) { return new QImage(as<QImageReader>(self)->read()); }
+
+// The image's format, e.g. 'png' ('' if it is not recognized).
+QTF_API char *qtf_qimagereader_format(void *self, int *len) {
+    return qtf_to_c(QString::fromLatin1(as<QImageReader>(self)->format()), len);
+}
+
+// Recognize the format from the contents (default), or (false) only use the format given or the file extension.
+QTF_API void qtf_qimagereader_setAutoDetectImageFormat(void *self, int enabled) {
+    as<QImageReader>(self)->setAutoDetectImageFormat((enabled != 0));
+}
+
+// True if the format is recognized from the contents.
+QTF_API int qtf_qimagereader_autoDetectImageFormat(void *self) {
+    return qtf_bool(as<QImageReader>(self)->autoDetectImageFormat());
+}
+
+// Rotate and mirror the image as its metadata says (e.g. photos taken in portrait orientation; default off).
+QTF_API void qtf_qimagereader_setAutoTransform(void *self, int enabled) {
+    as<QImageReader>(self)->setAutoTransform((enabled != 0));
+}
+
+// True if the image is transformed as its metadata says.
+QTF_API int qtf_qimagereader_autoTransform(void *self) {
+    return qtf_bool(as<QImageReader>(self)->autoTransform());
+}
+
+// Scale the image to `size` while reading it (fast for JPEG, e.g. for thumbnails).
+QTF_API void qtf_qimagereader_setScaledSize(void *self, int size_width, int size_height) {
+    as<QImageReader>(self)->setScaledSize(QSize(size_width, size_height));
+}
+
+// The kind of the last error: a QImageReader_*Error constant.
+QTF_API int qtf_qimagereader_error(void *self) { return int(as<QImageReader>(self)->error()); }
+
+// The last error, as text.
+QTF_API char *qtf_qimagereader_errorString(void *self, int *len) {
+    return qtf_to_c(as<QImageReader>(self)->errorString(), len);
 }
 
 // ---------------------------------------------------------------------------
@@ -2057,6 +2175,14 @@ QTF_API char *qtf_qwindow_title(void *self, int *len) { return qtf_to_c(as<QWind
 // The screen the window is on.
 QTF_API void *qtf_qwindow_screen(void *self) { return as<QWindow>(self)->screen(); }
 
+// Let the system move the window with the mouse, e.g. from the mouse press on a title bar of your own; false if the platform does not support it (then move it yourself).
+QTF_API int qtf_qwindow_startSystemMove(void *self) { return qtf_bool(as<QWindow>(self)->startSystemMove()); }
+
+// Let the system resize the window with the mouse from an edge or a corner: Qt_TopEdge, _LeftEdge, _RightEdge, _BottomEdge (`ior` two adjacent ones for a corner); false if the platform does not support it.
+QTF_API int qtf_qwindow_startSystemResize(void *self, int edges) {
+    return qtf_bool(as<QWindow>(self)->startSystemResize(Qt::Edges(edges)));
+}
+
 // Ask for an UpdateRequest event (a QtfEventFilter's `updateRequest`) at the next frame, for render loops on the GUI thread.
 QTF_API void qtf_qwindow_requestUpdate(void *self) { as<QWindow>(self)->requestUpdate(); }
 
@@ -2076,6 +2202,21 @@ QTF_API char *qtf_qtextdocument_toPlainText(void *self, int *len) {
 // Replace the text (clears the undo history).
 QTF_API void qtf_qtextdocument_setPlainText(void *self, const char *text, int text_len) {
     as<QTextDocument>(self)->setPlainText(qtf_qstring(text, text_len));
+}
+
+// Replace the contents with Markdown. `features`: QTextDocument_MarkdownDialectGitHub (default) or _MarkdownDialectCommonMark, with `ior(..., QTextDocument_MarkdownNoHTML)` to treat HTML in it as plain text (for text you don't trust).
+QTF_API void qtf_qtextdocument_setMarkdown(void *self, const char *markdown, int markdown_len, int features) {
+    as<QTextDocument>(self)->setMarkdown(qtf_qstring(markdown, markdown_len), QTextDocument::MarkdownFeatures(features));
+}
+
+// The contents as Markdown.
+QTF_API char *qtf_qtextdocument_toMarkdown(void *self, int features, int *len) {
+    return qtf_to_c(as<QTextDocument>(self)->toMarkdown(QTextDocument::MarkdownFeatures(features)), len);
+}
+
+// The contents as HTML.
+QTF_API char *qtf_qtextdocument_toHtml(void *self, int *len) {
+    return qtf_to_c(as<QTextDocument>(self)->toHtml(), len);
 }
 
 // True if the document has no text.

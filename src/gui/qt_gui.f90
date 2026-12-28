@@ -11,6 +11,7 @@ module qt_gui
     use qt_c_util
     use qt_c_gui
     use qt_core
+    use qt_core_classes
     use qt_gui_types
     use qt_geometry
     implicit none
@@ -173,6 +174,63 @@ module qt_gui
     integer(c_int), parameter, public :: QTextDocument_FindBackward = 1
     integer(c_int), parameter, public :: QTextDocument_FindCaseSensitively = 2
     integer(c_int), parameter, public :: QTextDocument_FindWholeWords = 4
+
+    ! QTextDocument::MarkdownFeature (flags)
+    integer(c_int), parameter, public :: QTextDocument_MarkdownDialectCommonMark = 0
+    integer(c_int), parameter, public :: QTextDocument_MarkdownNoHTML = int(z'00000060', c_int)
+    integer(c_int), parameter, public :: QTextDocument_MarkdownDialectGitHub = int(z'00104F0C', c_int)
+
+    ! Qt::Edge (flags; QWindow%startSystemResize)
+    integer(c_int), parameter, public :: Qt_TopEdge = 1
+    integer(c_int), parameter, public :: Qt_LeftEdge = 2
+    integer(c_int), parameter, public :: Qt_RightEdge = 4
+    integer(c_int), parameter, public :: Qt_BottomEdge = 8
+
+    ! QImage::Format
+    integer(c_int), parameter, public :: QImage_Format_Invalid = 0
+    integer(c_int), parameter, public :: QImage_Format_Mono = 1
+    integer(c_int), parameter, public :: QImage_Format_MonoLSB = 2
+    integer(c_int), parameter, public :: QImage_Format_Indexed8 = 3
+    integer(c_int), parameter, public :: QImage_Format_RGB32 = 4
+    integer(c_int), parameter, public :: QImage_Format_ARGB32 = 5
+    integer(c_int), parameter, public :: QImage_Format_ARGB32_Premultiplied = 6
+    integer(c_int), parameter, public :: QImage_Format_RGB16 = 7
+    integer(c_int), parameter, public :: QImage_Format_ARGB8565_Premultiplied = 8
+    integer(c_int), parameter, public :: QImage_Format_RGB666 = 9
+    integer(c_int), parameter, public :: QImage_Format_ARGB6666_Premultiplied = 10
+    integer(c_int), parameter, public :: QImage_Format_RGB555 = 11
+    integer(c_int), parameter, public :: QImage_Format_ARGB8555_Premultiplied = 12
+    integer(c_int), parameter, public :: QImage_Format_RGB888 = 13
+    integer(c_int), parameter, public :: QImage_Format_RGB444 = 14
+    integer(c_int), parameter, public :: QImage_Format_ARGB4444_Premultiplied = 15
+    integer(c_int), parameter, public :: QImage_Format_RGBX8888 = 16
+    integer(c_int), parameter, public :: QImage_Format_RGBA8888 = 17
+    integer(c_int), parameter, public :: QImage_Format_RGBA8888_Premultiplied = 18
+    integer(c_int), parameter, public :: QImage_Format_BGR30 = 19
+    integer(c_int), parameter, public :: QImage_Format_A2BGR30_Premultiplied = 20
+    integer(c_int), parameter, public :: QImage_Format_RGB30 = 21
+    integer(c_int), parameter, public :: QImage_Format_A2RGB30_Premultiplied = 22
+    integer(c_int), parameter, public :: QImage_Format_Alpha8 = 23
+    integer(c_int), parameter, public :: QImage_Format_Grayscale8 = 24
+    integer(c_int), parameter, public :: QImage_Format_RGBX64 = 25
+    integer(c_int), parameter, public :: QImage_Format_RGBA64 = 26
+    integer(c_int), parameter, public :: QImage_Format_RGBA64_Premultiplied = 27
+    integer(c_int), parameter, public :: QImage_Format_Grayscale16 = 28
+    integer(c_int), parameter, public :: QImage_Format_BGR888 = 29
+    integer(c_int), parameter, public :: QImage_Format_RGBX16FPx4 = 30
+    integer(c_int), parameter, public :: QImage_Format_RGBA16FPx4 = 31
+    integer(c_int), parameter, public :: QImage_Format_RGBA16FPx4_Premultiplied = 32
+    integer(c_int), parameter, public :: QImage_Format_RGBX32FPx4 = 33
+    integer(c_int), parameter, public :: QImage_Format_RGBA32FPx4 = 34
+    integer(c_int), parameter, public :: QImage_Format_RGBA32FPx4_Premultiplied = 35
+    integer(c_int), parameter, public :: QImage_Format_CMYK8888 = 36
+
+    ! QImageReader::ImageReaderError
+    integer(c_int), parameter, public :: QImageReader_UnknownError = 0
+    integer(c_int), parameter, public :: QImageReader_FileNotFoundError = 1
+    integer(c_int), parameter, public :: QImageReader_DeviceError = 2
+    integer(c_int), parameter, public :: QImageReader_UnsupportedFormatError = 3
+    integer(c_int), parameter, public :: QImageReader_InvalidDataError = 4
 
     ! QPainter::RenderHint
     integer(c_int), parameter, public :: QPainter_Antialiasing = 1
@@ -385,6 +443,21 @@ module qt_gui
     end type QSignalHighlightBlock
 
     !> An image in memory (a C++ QImage); release it with `delete`.
+    !>
+    !> Its pixels can be read and written directly, without copies:
+    !>
+    !> - `call img%pixels(p)` points a Fortran array at them: `p(x+1, y+1)`, as
+    !>   32-bit integers (0xAARRGGBB) for the 32-bit formats, or as raw bytes.
+    !> - `QImage(c_loc(buffer), width, height, bytesPerLine, format)` makes an image
+    !>   that uses a Fortran array (with the TARGET attribute) as its memory.
+    !> - `bits()`, `constBits()` and `bytesPerLine()` give the address and layout, for
+    !>   `c_f_pointer` or for other libraries.
+    !>
+    !> QImage shares memory between copies until one is written to (e.g. the results
+    !> of `convertToFormat` to the same format, or a QPixmap made from it). `bits` and
+    !> `pixels` therefore give the image memory of its own first if it is shared, so
+    !> get them again after making such copies. They are valid until the image is
+    !> deleted.
     type, public :: QImage
         type(c_ptr) :: ptr = c_null_ptr
     contains
@@ -393,15 +466,60 @@ module qt_gui
         procedure :: size => qimage_size
         procedure :: fill => qimage_fill
         procedure :: setPixelColor => qimage_setPixelColor
-        procedure :: save => qimage_save
+        procedure, private :: qimage_saveFile, qimage_saveDevice
+        generic :: save => qimage_saveFile, qimage_saveDevice
+        procedure :: format => qimage_format
+        procedure :: depth => qimage_depth
+        procedure :: hasAlphaChannel => qimage_hasAlphaChannel
+        procedure :: convertToFormat => qimage_convertToFormat
+        procedure :: copy => qimage_copy
+        procedure :: bytesPerLine => qimage_bytesPerLine
+        procedure :: sizeInBytes => qimage_sizeInBytes
+        procedure :: bits => qimage_bits
+        procedure :: constBits => qimage_constBits
         procedure :: delete => qimage_delete
         procedure :: isNull => qimage_isNull
         procedure :: pixelColor => qimage_pixelColor
+        procedure, private :: qimage_pixels32, qimage_pixels8
+        generic :: pixels => qimage_pixels32, qimage_pixels8
     end type QImage
-    !> Constructor: `QImage(width, height)` or `QImage(fileName)`.
+    !> Constructor: `QImage(width, height [, format])` or `QImage(data, width, height, bytesPerLine, format)` or `QImage(fileName)`.
     interface QImage
-        module procedure :: qimage_new, qimage_fromFile
+        module procedure :: qimage_new, qimage_fromBuffer, qimage_fromFile
     end interface QImage
+
+    !> Reads an image from a file or from any QIODevice, e.g. a QBuffer holding an
+    !> encoded image, and says what is wrong if it can't:
+    !>
+    !>     buffer = QBuffer(png_bytes)
+    !>     ok = buffer%open(QIODevice_ReadOnly)
+    !>     reader = QImageReader(buffer)
+    !>     call reader%setAutoTransform(.true.)
+    !>     img = reader%read()
+    !>     if (img%isNull()) print *, reader%errorString()
+    !>
+    !> The device must stay open, and outlive the reader. Delete the reader when
+    !> done (images it returned stay).
+    type, public :: QImageReader
+        type(c_ptr) :: ptr = c_null_ptr
+    contains
+        procedure :: canRead => qimagereader_canRead
+        procedure :: size => qimagereader_size
+        procedure :: read => qimagereader_read
+        procedure :: format => qimagereader_format
+        procedure :: setAutoDetectImageFormat => qimagereader_setAutoDetectImageFormat
+        procedure :: autoDetectImageFormat => qimagereader_autoDetectImageFormat
+        procedure :: setAutoTransform => qimagereader_setAutoTransform
+        procedure :: autoTransform => qimagereader_autoTransform
+        procedure :: setScaledSize => qimagereader_setScaledSize
+        procedure :: error => qimagereader_error
+        procedure :: errorString => qimagereader_errorString
+        procedure :: delete => qimagereader_delete
+    end type QImageReader
+    !> Constructor: `QImageReader(device [, format])` or `QImageReader(fileName [, format])`.
+    interface QImageReader
+        module procedure :: qimagereader_fromDevice, qimagereader_fromFile
+    end interface QImageReader
 
     !> An image for on-screen display (e.g. from `QWidget%grab`); release it with `delete`.
     type, public :: QPixmap
@@ -1002,6 +1120,8 @@ module qt_gui
         procedure :: setTitle => qwindow_setTitle
         procedure :: title => qwindow_title
         procedure :: screen => qwindow_screen
+        procedure :: startSystemMove => qwindow_startSystemMove
+        procedure :: startSystemResize => qwindow_startSystemResize
         procedure :: requestUpdate => qwindow_requestUpdate
     end type QWindow
     !> Constructor: `QWindow([parent])`.
@@ -1025,6 +1145,9 @@ module qt_gui
         procedure :: attach => qtextdocument_attach
         procedure :: toPlainText => qtextdocument_toPlainText
         procedure :: setPlainText => qtextdocument_setPlainText
+        procedure :: setMarkdown => qtextdocument_setMarkdown
+        procedure :: toMarkdown => qtextdocument_toMarkdown
+        procedure :: toHtml => qtextdocument_toHtml
         procedure :: isEmpty => qtextdocument_isEmpty
         procedure :: blockCount => qtextdocument_blockCount
         procedure :: characterCount => qtextdocument_characterCount
@@ -1506,13 +1629,29 @@ module qt_gui
 
 contains
 
-    !> A new, uninitialized ARGB32 image; `fill` it before use.
-    function qimage_new(width, height) result(res)
+    !> A new, uninitialized image (QImage_Format_*; default: ARGB32, premultiplied); `fill` it before use.
+    function qimage_new(width, height, format) result(res)
         integer, intent(in) :: width
         integer, intent(in) :: height
+        integer, intent(in), optional :: format
         type(QImage) :: res
-        res%ptr = qtf_qimage_new(int(width, c_int), int(height, c_int))
+        integer(c_int) :: format_
+        format_ = QImage_Format_ARGB32_Premultiplied
+        if (present(format)) format_ = int(format, c_int)
+        res%ptr = qtf_qimage_new(int(width, c_int), int(height, c_int), format_)
     end function qimage_new
+
+    !> An image using the pixels at address `data` in place, `bytesPerLine` bytes per row, the top row first. The memory is not copied or freed: it must outlive the image (`copy` makes an independent one). Null if the layout is not valid.
+    function qimage_fromBuffer(data, width, height, bytesPerLine, format) result(res)
+        type(c_ptr), intent(in) :: data
+        integer, intent(in) :: width
+        integer, intent(in) :: height
+        integer, intent(in) :: bytesPerLine
+        integer, intent(in) :: format
+        type(QImage) :: res
+        res%ptr = qtf_qimage_fromBuffer(data, int(width, c_int), int(height, c_int), int(bytesPerLine, c_int), &
+                int(format, c_int))
+    end function qimage_fromBuffer
 
     !> Load an image file; check `isNull()` for failure.
     function qimage_fromFile(fileName) result(res)
@@ -1564,13 +1703,100 @@ contains
                 c_int), int(color%b, c_int), int(color%a, c_int))
     end subroutine qimage_setPixelColor
 
-    !> Save to a file; the format follows the extension (.png, .jpg, ...).
-    function qimage_save(self, fileName) result(res)
+    !> Save to a file; the format follows the extension (.png, .jpg, ...) unless given ('PNG', 'JPG', ...). `quality`: 0 (small file) to 100, or -1 for the format's default.
+    function qimage_saveFile(self, fileName, format, quality) result(res)
         class(QImage), intent(in) :: self
         character(len=*), intent(in) :: fileName
+        character(len=*), intent(in), optional :: format
+        integer, intent(in), optional :: quality
         logical :: res
-        res = qtf_logical(qtf_qimage_save(self%ptr, fileName, len(fileName, c_int)))
-    end function qimage_save
+        character(len=:), allocatable :: format_
+        integer(c_int) :: quality_
+        format_ = ''
+        if (present(format)) format_ = format
+        quality_ = -1
+        if (present(quality)) quality_ = int(quality, c_int)
+        res = qtf_logical(qtf_qimage_saveFile(self%ptr, fileName, len(fileName, c_int), format_, len(format_, c_int), &
+                quality_))
+    end function qimage_saveFile
+
+    !> Write the image to a device open for writing, e.g. a QBuffer to encode it in memory, in `format` ('PNG', 'JPG', ...).
+    function qimage_saveDevice(self, device, format, quality) result(res)
+        class(QImage), intent(in) :: self
+        class(QIODevice), intent(in) :: device
+        character(len=*), intent(in) :: format
+        integer, intent(in), optional :: quality
+        logical :: res
+        integer(c_int) :: quality_
+        quality_ = -1
+        if (present(quality)) quality_ = int(quality, c_int)
+        res = qtf_logical(qtf_qimage_saveDevice(self%ptr, qtf_live(device, 'QImage%saveDevice'), format, len(format, &
+                c_int), quality_))
+    end function qimage_saveDevice
+
+    !> How the pixels are stored: a QImage_Format_* constant (QImage_Format_Invalid for a null image).
+    function qimage_format(self) result(res)
+        class(QImage), intent(in) :: self
+        integer :: res
+        res = qtf_qimage_format(self%ptr)
+    end function qimage_format
+
+    !> Bits per pixel.
+    function qimage_depth(self) result(res)
+        class(QImage), intent(in) :: self
+        integer :: res
+        res = qtf_qimage_depth(self%ptr)
+    end function qimage_depth
+
+    !> True if the format has transparency.
+    function qimage_hasAlphaChannel(self) result(res)
+        class(QImage), intent(in) :: self
+        logical :: res
+        res = qtf_logical(qtf_qimage_hasAlphaChannel(self%ptr))
+    end function qimage_hasAlphaChannel
+
+    !> A new image with the same picture in another format (delete it when done).
+    function qimage_convertToFormat(self, format) result(res)
+        class(QImage), intent(in) :: self
+        integer, intent(in) :: format
+        type(QImage) :: res
+        res%ptr = qtf_qimage_convertToFormat(self%ptr, int(format, c_int))
+    end function qimage_convertToFormat
+
+    !> A new image with its own copy of the pixels (delete it when done).
+    function qimage_copy(self) result(res)
+        class(QImage), intent(in) :: self
+        type(QImage) :: res
+        res%ptr = qtf_qimage_copy(self%ptr)
+    end function qimage_copy
+
+    !> Bytes from one row to the next: at least width*depth/8 (rows of a new image are padded to a multiple of 4 bytes).
+    function qimage_bytesPerLine(self) result(res)
+        class(QImage), intent(in) :: self
+        integer :: res
+        res = qtf_qimage_bytesPerLine(self%ptr)
+    end function qimage_bytesPerLine
+
+    !> The size of the pixels in bytes: height*bytesPerLine.
+    function qimage_sizeInBytes(self) result(res)
+        class(QImage), intent(in) :: self
+        integer(c_long_long) :: res
+        res = qtf_qimage_sizeInBytes(self%ptr)
+    end function qimage_sizeInBytes
+
+    !> The address of the pixels, to read and write them (row by row from the top; c_null_ptr for a null image). See also `pixels`.
+    function qimage_bits(self) result(res)
+        class(QImage), intent(in) :: self
+        type(c_ptr) :: res
+        res = qtf_qimage_bits(self%ptr)
+    end function qimage_bits
+
+    !> The address of the pixels, only to read them (never makes a copy).
+    function qimage_constBits(self) result(res)
+        class(QImage), intent(in) :: self
+        type(c_ptr) :: res
+        res = qtf_qimage_constBits(self%ptr)
+    end function qimage_constBits
 
     !> An image of a 2D array through a colormap. Pixel (i-1, j-1) shows
     !> values(i, j): the first index runs along x, the second along y (downward
@@ -1641,6 +1867,150 @@ contains
         call qtf_qimage_pixelColor(self%ptr, int(x, c_int), int(y, c_int), r, g, b, a)
         c = QColor(r, g, b, a)
     end function qimage_pixelColor
+
+    !> Point `p` at the pixels of a 32-bit image (Format_RGB32, ARGB32, ...),
+    !> without copying them: `p(x+1, y+1)` is pixel (x, y), as the integer
+    !> 0xAARRGGBB in these formats. Writing to `p` changes the image. Not
+    !> associated for a null image or another depth (see `convertToFormat`).
+    !> Valid until the image is deleted.
+    subroutine qimage_pixels32(self, p)
+        class(QImage), intent(in) :: self
+        integer(c_int32_t), pointer, intent(out) :: p(:, :)
+        integer(c_int32_t), pointer :: rows(:, :)
+        nullify(p)
+        if (self%isNull()) return
+        if (self%depth() /= 32 .or. mod(self%bytesPerLine(), 4) /= 0) return
+        call c_f_pointer(self%bits(), rows, [self%bytesPerLine()/4, self%height()])
+        p => rows(1:self%width(), :)
+    end subroutine qimage_pixels32
+
+    !> Point `p` at the raw bytes of an image of any format, without copying
+    !> them: `p(:, y+1)` are the `bytesPerLine()` bytes of row y (for the 8-bit
+    !> formats, `p(x+1, y+1)` is pixel (x, y)). Not associated for a null image.
+    !> Valid until the image is deleted.
+    subroutine qimage_pixels8(self, p)
+        class(QImage), intent(in) :: self
+        integer(c_int8_t), pointer, intent(out) :: p(:, :)
+        nullify(p)
+        if (self%isNull()) return
+        call c_f_pointer(self%bits(), p, [self%bytesPerLine(), self%height()])
+    end subroutine qimage_pixels8
+
+    !> Read from a device open for reading. The format is recognized from the contents, unless given ('PNG', 'JPG', ...).
+    function qimagereader_fromDevice(device, format) result(res)
+        class(QIODevice), intent(in) :: device
+        character(len=*), intent(in), optional :: format
+        type(QImageReader) :: res
+        character(len=:), allocatable :: format_
+        format_ = ''
+        if (present(format)) format_ = format
+        res%ptr = qtf_qimagereader_fromDevice(qtf_live(device, 'QImageReader%fromDevice'), format_, len(format_, c_int))
+    end function qimagereader_fromDevice
+
+    !> Read from a file.
+    function qimagereader_fromFile(fileName, format) result(res)
+        character(len=*), intent(in) :: fileName
+        character(len=*), intent(in), optional :: format
+        type(QImageReader) :: res
+        character(len=:), allocatable :: format_
+        format_ = ''
+        if (present(format)) format_ = format
+        res%ptr = qtf_qimagereader_fromFile(fileName, len(fileName, c_int), format_, len(format_, c_int))
+    end function qimagereader_fromFile
+
+    !> True if there is an image that can be read.
+    function qimagereader_canRead(self) result(res)
+        class(QImageReader), intent(in) :: self
+        logical :: res
+        res = qtf_logical(qtf_qimagereader_canRead(self%ptr))
+    end function qimagereader_canRead
+
+    !> The image's size, usually without decoding it (from the file header; -1 x -1 if that is not possible).
+    function qimagereader_size(self) result(res)
+        class(QImageReader), intent(in) :: self
+        type(QSize) :: res
+        integer(c_int) :: r_width
+        integer(c_int) :: r_height
+        call qtf_qimagereader_size(self%ptr, r_width, r_height)
+        res%width = int(r_width)
+        res%height = int(r_height)
+    end function qimagereader_size
+
+    !> Read the image (null on an error: see `errorString`); delete it when done.
+    function qimagereader_read(self) result(res)
+        class(QImageReader), intent(in) :: self
+        type(QImage) :: res
+        res%ptr = qtf_qimagereader_read(self%ptr)
+    end function qimagereader_read
+
+    !> The image's format, e.g. 'png' ('' if it is not recognized).
+    function qimagereader_format(self) result(res)
+        class(QImageReader), intent(in) :: self
+        character(len=:), allocatable :: res
+        integer(c_int) :: n_
+        type(c_ptr) :: p_
+        p_ = qtf_qimagereader_format(self%ptr, n_)
+        res = qtf_take_string(p_, n_)
+    end function qimagereader_format
+
+    !> Recognize the format from the contents (default), or (false) only use the format given or the file extension.
+    subroutine qimagereader_setAutoDetectImageFormat(self, enabled)
+        class(QImageReader), intent(in) :: self
+        logical, intent(in) :: enabled
+        call qtf_qimagereader_setAutoDetectImageFormat(self%ptr, qtf_int(enabled))
+    end subroutine qimagereader_setAutoDetectImageFormat
+
+    !> True if the format is recognized from the contents.
+    function qimagereader_autoDetectImageFormat(self) result(res)
+        class(QImageReader), intent(in) :: self
+        logical :: res
+        res = qtf_logical(qtf_qimagereader_autoDetectImageFormat(self%ptr))
+    end function qimagereader_autoDetectImageFormat
+
+    !> Rotate and mirror the image as its metadata says (e.g. photos taken in portrait orientation; default off).
+    subroutine qimagereader_setAutoTransform(self, enabled)
+        class(QImageReader), intent(in) :: self
+        logical, intent(in) :: enabled
+        call qtf_qimagereader_setAutoTransform(self%ptr, qtf_int(enabled))
+    end subroutine qimagereader_setAutoTransform
+
+    !> True if the image is transformed as its metadata says.
+    function qimagereader_autoTransform(self) result(res)
+        class(QImageReader), intent(in) :: self
+        logical :: res
+        res = qtf_logical(qtf_qimagereader_autoTransform(self%ptr))
+    end function qimagereader_autoTransform
+
+    !> Scale the image to `size` while reading it (fast for JPEG, e.g. for thumbnails).
+    subroutine qimagereader_setScaledSize(self, size)
+        class(QImageReader), intent(in) :: self
+        type(QSize), intent(in) :: size
+        call qtf_qimagereader_setScaledSize(self%ptr, int(size%width, c_int), int(size%height, c_int))
+    end subroutine qimagereader_setScaledSize
+
+    !> The kind of the last error: a QImageReader_*Error constant.
+    function qimagereader_error(self) result(res)
+        class(QImageReader), intent(in) :: self
+        integer :: res
+        res = qtf_qimagereader_error(self%ptr)
+    end function qimagereader_error
+
+    !> The last error, as text.
+    function qimagereader_errorString(self) result(res)
+        class(QImageReader), intent(in) :: self
+        character(len=:), allocatable :: res
+        integer(c_int) :: n_
+        type(c_ptr) :: p_
+        p_ = qtf_qimagereader_errorString(self%ptr, n_)
+        res = qtf_take_string(p_, n_)
+    end function qimagereader_errorString
+
+    !> Release the reader (not its device).
+    subroutine qimagereader_delete(self)
+        class(QImageReader), intent(inout) :: self
+        if (c_associated(self%ptr)) call qtf_qimagereader_delete(self%ptr)
+        self%ptr = c_null_ptr
+    end subroutine qimagereader_delete
 
     !> Width in pixels.
     function qpixmap_width(self) result(res)
@@ -4928,6 +5298,21 @@ contains
         call res%attach(qtf_qwindow_screen(qtf_live(self, 'QWindow%screen')))
     end function qwindow_screen
 
+    !> Let the system move the window with the mouse, e.g. from the mouse press on a title bar of your own; false if the platform does not support it (then move it yourself).
+    function qwindow_startSystemMove(self) result(res)
+        class(QWindow), intent(in) :: self
+        logical :: res
+        res = qtf_logical(qtf_qwindow_startSystemMove(qtf_live(self, 'QWindow%startSystemMove')))
+    end function qwindow_startSystemMove
+
+    !> Let the system resize the window with the mouse from an edge or a corner: Qt_TopEdge, _LeftEdge, _RightEdge, _BottomEdge (`ior` two adjacent ones for a corner); false if the platform does not support it.
+    function qwindow_startSystemResize(self, edges) result(res)
+        class(QWindow), intent(in) :: self
+        integer, intent(in) :: edges
+        logical :: res
+        res = qtf_logical(qtf_qwindow_startSystemResize(qtf_live(self, 'QWindow%startSystemResize'), int(edges, c_int)))
+    end function qwindow_startSystemResize
+
     !> Ask for an UpdateRequest event (a QtfEventFilter's `updateRequest`) at the next frame, for render loops on the GUI thread.
     subroutine qwindow_requestUpdate(self)
         class(QWindow), intent(in) :: self
@@ -4974,6 +5359,42 @@ contains
         character(len=*), intent(in) :: text
         call qtf_qtextdocument_setPlainText(qtf_live(self, 'QTextDocument%setPlainText'), text, len(text, c_int))
     end subroutine qtextdocument_setPlainText
+
+    !> Replace the contents with Markdown. `features`: QTextDocument_MarkdownDialectGitHub (default) or _MarkdownDialectCommonMark, with `ior(..., QTextDocument_MarkdownNoHTML)` to treat HTML in it as plain text (for text you don't trust).
+    subroutine qtextdocument_setMarkdown(self, markdown, features)
+        class(QTextDocument), intent(in) :: self
+        character(len=*), intent(in) :: markdown
+        integer, intent(in), optional :: features
+        integer(c_int) :: features_
+        features_ = QTextDocument_MarkdownDialectGitHub
+        if (present(features)) features_ = int(features, c_int)
+        call qtf_qtextdocument_setMarkdown(qtf_live(self, 'QTextDocument%setMarkdown'), markdown, len(markdown, &
+                c_int), features_)
+    end subroutine qtextdocument_setMarkdown
+
+    !> The contents as Markdown.
+    function qtextdocument_toMarkdown(self, features) result(res)
+        class(QTextDocument), intent(in) :: self
+        integer, intent(in), optional :: features
+        character(len=:), allocatable :: res
+        integer(c_int) :: features_
+        integer(c_int) :: n_
+        type(c_ptr) :: p_
+        features_ = QTextDocument_MarkdownDialectGitHub
+        if (present(features)) features_ = int(features, c_int)
+        p_ = qtf_qtextdocument_toMarkdown(qtf_live(self, 'QTextDocument%toMarkdown'), features_, n_)
+        res = qtf_take_string(p_, n_)
+    end function qtextdocument_toMarkdown
+
+    !> The contents as HTML.
+    function qtextdocument_toHtml(self) result(res)
+        class(QTextDocument), intent(in) :: self
+        character(len=:), allocatable :: res
+        integer(c_int) :: n_
+        type(c_ptr) :: p_
+        p_ = qtf_qtextdocument_toHtml(qtf_live(self, 'QTextDocument%toHtml'), n_)
+        res = qtf_take_string(p_, n_)
+    end function qtextdocument_toHtml
 
     !> True if the document has no text.
     function qtextdocument_isEmpty(self) result(res)

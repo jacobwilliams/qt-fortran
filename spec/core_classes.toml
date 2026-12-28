@@ -10,17 +10,19 @@ QtCore classes: persistent application settings (QSettings), worker
 threads (QThread), external programs (QProcess, QProcessEnvironment),
 watching files for changes (QFileSystemWatcher), event-loop notifications
 for file descriptors and Windows handles (QSocketNotifier, QWinEventNotifier),
-safe file writing (QSaveFile), temporary directories (QTemporaryDir), JSON
+binary input and output (QIODevice: QFile, QBuffer, QSaveFile, QProcess,
+QNetworkReply; QByteArray), temporary directories (QTemporaryDir), JSON
 (QJsonDocument, QJsonObject, QJsonArray, QJsonValue), HTTP and other URLs
-(QNetworkAccessManager, QNetworkRequest, QNetworkReply; QtNetwork), and
-portable directory functions (QDir_*), which standard Fortran lacks.
+(QNetworkAccessManager, QNetworkRequest, QNetworkReply; QtNetwork), locales
+(QLocale), and portable directory and file functions (QDir_*, QFileInfo_*,
+QStandardPaths_*), which standard Fortran lacks.
 """
 uses = [
     "use qt_c_util",
     "use qt_c_core_classes",
     "use qt_core",
 ]
-cpp_includes = ["QDir", "QSettings", "QStringList", "QThread", "QVariant", "QProcess", "QProcessEnvironment", "QFileSystemWatcher", "QFileInfo", "vector", "QSocketNotifier", "QCoreApplication", "QTemporaryDir", "QSaveFile", "QJsonDocument", "QJsonObject", "QJsonArray", "QJsonValue", "QNetworkAccessManager", "QNetworkRequest", "QNetworkReply", "QEventLoop", "QTimer", "QUrl", "algorithm", "cstdlib", "cstring"]
+cpp_includes = ["QDir", "QSettings", "QStringList", "QThread", "QVariant", "QProcess", "QProcessEnvironment", "QFileSystemWatcher", "QFileInfo", "vector", "QSocketNotifier", "QCoreApplication", "QTemporaryDir", "QSaveFile", "QJsonDocument", "QJsonObject", "QJsonArray", "QJsonValue", "QNetworkAccessManager", "QNetworkRequest", "QNetworkReply", "QEventLoop", "QTimer", "QUrl", "algorithm", "cstdlib", "cstring", "QBuffer", "QByteArray", "QFile", "QIODevice", "QLocale", "QStandardPaths"]
 
 cpp_prelude = """
 // Runs (op 0) or frees (op 1) the Fortran task of a thread.
@@ -54,16 +56,6 @@ class QtfThread : public QThread {
 static void qtf_thread_wait(QThread *t, int msecs) {
     if (msecs < 0) t->wait();
     else t->wait(QDeadlineTimer(msecs));
-}
-
-// Bytes for Fortran: a malloc'd copy (released by qtf_free) and its length.
-// Process output is passed as raw bytes, not decoded and re-encoded.
-static char *qtf_bytes(const QByteArray &b, int *len) {
-    *len = static_cast<int>(b.size());
-    char *p = static_cast<char *>(std::malloc(b.size() + 1));
-    std::memcpy(p, b.constData(), b.size());
-    p[b.size()] = 0;
-    return p;
 }
 
 // A new thread that will run the Fortran task `task`, owned by `parent` if given.
@@ -159,6 +151,67 @@ static QString qtf_json_text(const QJsonDocument &d, bool compact) {
     return QString::fromUtf8(d.toJson(compact ? QJsonDocument::Compact : QJsonDocument::Indented));
 }
 
+// Parse any JSON value (undefined on an error, which goes to `e`).
+static QJsonValue *qtf_json_value(const QByteArray &text, QJsonParseError *e) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
+    return new QJsonValue(QJsonValue::fromJson(text, e));
+#else
+    // Before Qt 6.9 only documents (arrays, objects) can be parsed: wrap the value in an array.
+    const QJsonArray a = QJsonDocument::fromJson('[' + text + ']', e).array();
+    if (e->error == QJsonParseError::NoError && a.size() != 1) {
+        e->error = a.isEmpty() ? QJsonParseError::IllegalValue : QJsonParseError::GarbageAtEnd;
+        e->offset = 1;
+    }
+    if (e->error != QJsonParseError::NoError) {
+        e->offset = std::clamp(int(e->offset) - 1, 0, int(text.size()));
+        return new QJsonValue(QJsonValue::Undefined);
+    }
+    return new QJsonValue(a.first());
+#endif
+}
+
+// A line from a device, without its line break ("\\n" or "\\r\\n").
+static QByteArray qtf_read_line(QIODevice *d) {
+    QByteArray line = d->readLine();
+    if (line.endsWith('\\n')) line.chop(1);
+    if (line.endsWith('\\r')) line.chop(1);
+    return line;
+}
+
+// The number of bytes to ask a device for: what fits in one Fortran string.
+static qint64 qtf_read_size(long long n) { return std::clamp<long long>(n, 0, 2147483647LL - 1); }
+
+// An in-memory device holding a copy of `data`.
+static QBuffer *qtf_buffer(const QByteArray &data, QObject *parent) {
+    auto *b = new QBuffer(parent);
+    b->setData(data);
+    return b;
+}
+
+// Settings for the child process between fork and exec (QProcess::UnixProcessFlags).
+// They exist only on Unix, and with Qt 6.6 or later: otherwise nothing is set.
+static void qtf_set_unix_parameters(QProcess *p, int flags, int lowest_fd) {
+#if defined(Q_OS_UNIX) && QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    QProcess::UnixProcessParameters u;
+    u.flags = QProcess::UnixProcessFlags::fromInt(quint32(flags));
+    u.lowestFileDescriptorToClose = lowest_fd;
+    p->setUnixProcessParameters(u);
+#else
+    (void)p;
+    (void)flags;
+    (void)lowest_fd;
+#endif
+}
+
+static int qtf_unix_flags(const QProcess *p) {
+#if defined(Q_OS_UNIX) && QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    return int(p->unixProcessParameters().flags.toInt());
+#else
+    (void)p;
+    return 0;
+#endif
+}
+
 // The integers of a JSON array (non-numbers as 0).
 static QList<int> qtf_json_ints(const QJsonArray *a) {
     QList<int> v;
@@ -196,7 +249,15 @@ fortran_decls = '''
         class(*), pointer :: data => null()
     end type thread_task
 
-    public :: QThread_create
+    public :: QThread_create, QJsonValue_fromJson
+
+    !> What went wrong when parsing JSON text (QJsonValue_fromJson), and where.
+    type, public :: QJsonParseError
+        integer :: error = 0     !! QJsonParseError_NoError, or a QJsonParseError_* code
+        integer :: offset = -1   !! where: a 0-based byte offset into the text (-1: no error)
+    contains
+        procedure :: errorString => qjsonparseerror_errorString
+    end type QJsonParseError
 '''
 
 functions = [
@@ -213,6 +274,14 @@ functions = [
     { sig = "QUrl_fromLocalFile(path: string) -> string", cpp = "QUrl::fromLocalFile({path}).toString()", doc = "The file: URL of a local path, correct on every platform (e.g. 'file:///C:/data/x.json' on Windows), e.g. for a QNetworkRequest." },
     { sig = "QUrl_toLocalFile(url: string) -> string", cpp = "QUrl({url}).toLocalFile()", doc = "The local path of a file: URL ('' for other URLs)." },
     { sig = "QDir_isDir(path: string) -> bool", cpp = "QFileInfo({path}).isDir()", doc = "True if `path` is a directory." },
+    { sig = "QDir_fromNativeSeparators(path: string) -> string", cpp = "QDir::fromNativeSeparators({path})", doc = "`path` with `/` as the separator, as Qt uses everywhere (replaces `\\` on Windows; unchanged elsewhere)." },
+    { sig = "QDir_toNativeSeparators(path: string) -> string", cpp = "QDir::toNativeSeparators({path})", doc = "`path` with the platform's separator, e.g. to show it to the user (`\\` on Windows; unchanged elsewhere)." },
+    { sig = "QFileInfo_isFile(path: string) -> bool", cpp = "QFileInfo({path}).isFile()", doc = "True if `path` is a file (or a link to one), not a directory; false if it does not exist." },
+    { sig = "QFileInfo_canonicalFilePath(path: string) -> string", cpp = "QFileInfo({path}).canonicalFilePath()", doc = "The absolute path without symbolic links, `.` or `..` ('' if the file does not exist), e.g. to tell whether two paths are the same file." },
+    { sig = "QStandardPaths_findExecutableOnPath(name: string) -> string", fortran_name = "QStandardPaths_findExecutable", cpp = "QStandardPaths::findExecutable({name})", doc = "The full path of a program: searched on the PATH, or in the given directories only (`paths`). '' if it is not found." },
+    { sig = "QStandardPaths_findExecutableIn(name: string, paths: strings) -> string", fortran_name = "QStandardPaths_findExecutable", cpp = "QStandardPaths::findExecutable({name}, {paths})", doc = "The full path of a program in one of the directories `paths` ('' if it is not found; an empty list searches the PATH)." },
+    { sig = "qputenv(name: string, value: string) -> bool", cpp = "qputenv({name}.toUtf8().constData(), {value}.toLocal8Bit())", doc = "Set an environment variable of this program (and of programs it starts later); true on success. Not safe while other threads read the environment." },
+    { sig = "qunsetenv(name: string) -> bool", cpp = "qunsetenv({name}.toUtf8().constData())", doc = "Remove an environment variable of this program; true on success." },
 ]
 
 [[enum]]
@@ -247,6 +316,15 @@ doc = "QProcess::ProcessChannelMode"
 values = [
     "QProcess_SeparateChannels = 0", "QProcess_MergedChannels = 1", "QProcess_ForwardedChannels = 2",
     "QProcess_ForwardedOutputChannel = 3", "QProcess_ForwardedErrorChannel = 4",
+]
+
+[[enum]]
+doc = "QProcess::UnixProcessFlag (flags; Unix only, see QProcess%setUnixProcessParameters)"
+values = [
+    "QProcess_UnixProcessFlag_ResetSignalHandlers = 1", "QProcess_UnixProcessFlag_IgnoreSigPipe = 2",
+    "QProcess_UnixProcessFlag_CloseFileDescriptors = 16", "QProcess_UnixProcessFlag_UseVFork = 32",
+    "QProcess_UnixProcessFlag_CreateNewSession = 64", "QProcess_UnixProcessFlag_DisconnectControllingTerminal = 128",
+    "QProcess_UnixProcessFlag_ResetIds = 256", "QProcess_UnixProcessFlag_DisableCoreDumps = 512",
 ]
 
 [[enum]]
@@ -366,6 +444,160 @@ fortran_procedures = '''
 '''
 
 # ---------------------------------------------------------------------------
+# bytes and devices
+
+[[enum]]
+doc = "QIODevice::OpenMode (flags)"
+values = [
+    "QIODevice_NotOpen = 0", "QIODevice_ReadOnly = 1", "QIODevice_WriteOnly = 2", "QIODevice_ReadWrite = 3",
+    "QIODevice_Append = 4", "QIODevice_Truncate = 8", "QIODevice_Text = 16", "QIODevice_Unbuffered = 32",
+    "QIODevice_NewOnly = 64", "QIODevice_ExistingOnly = 128",
+]
+
+[[enum]]
+doc = "QFileDevice::FileHandleFlag (QFile%open of a file descriptor)"
+values = ["QFileDevice_DontCloseHandle = 0", "QFileDevice_AutoCloseHandle = 1"]
+
+[[class]]
+name = "QByteArray"
+handle = true
+doc = """
+An array of bytes (any values, including zeros). `QByteArray(data)` copies
+the bytes of a character string; `QByteArray_fromRawData(address, size)` wraps
+memory you own without copying it, e.g. a Fortran array with the TARGET
+attribute: `QByteArray_fromRawData(c_loc(values), 8*size(values))`. That memory
+must stay in place, unchanged, while the byte array (or a QBuffer made from
+it) is in use.
+
+`constData()` is the address of the bytes, to view them as a Fortran array
+with `c_f_pointer(bytes%constData(), view, [bytes%size()])`; the view is valid
+until the byte array is changed or deleted. Release it with `delete`."""
+ctor = "(data: bytes = '') -- An array holding a copy of the bytes of `data`."
+methods = [
+    { sig = "static fromRawData(data: ptr, size: anyint) -> QByteArray", cpp = "new QByteArray(QByteArray::fromRawData(static_cast<const char *>({data}), qsizetype({size})))", doc = "A byte array using the `size` bytes at address `data` in place (not copied; they must outlive it). Delete it when done; the memory itself stays yours." },
+    { sig = "constData() -> ptr", cpp = "{self}->constData()", doc = "The address of the bytes (read only), for c_f_pointer." },
+    { sig = "size() -> int64", cpp = "{self}->size()", doc = "The number of bytes." },
+    "isEmpty() -> bool -- True if there are no bytes.",
+    { sig = "toString() -> bytes", cpp = "*{self}", doc = "A copy of the bytes as a character string (as they are)." },
+]
+cpp = """
+// Release a byte array.
+QTF_API void qtf_qbytearray_delete(void *self) { delete as<QByteArray>(self); }
+"""
+fortran_bindings = "procedure :: delete => qbytearray_delete"
+fortran_procedures = """
+    !> Release the byte array (memory given to QByteArray_fromRawData is not freed).
+    subroutine qbytearray_delete(self)
+        class(QByteArray), intent(inout) :: self
+        if (c_associated(self%ptr)) call qtf_qbytearray_delete(self%ptr)
+        self%ptr = c_null_ptr
+    end subroutine qbytearray_delete
+"""
+
+[[class]]
+name = "QIODevice"
+doc = """
+Base of everything that bytes are read from or written to: files (QFile,
+QSaveFile), memory (QBuffer), programs (QProcess) and network replies
+(QNetworkReply). Any of them can be passed where a QIODevice is taken, e.g.
+to QImageReader or QImage%save.
+
+Bytes come and go as they are, zeros included (unless opened with
+QIODevice_Text, which converts line endings). `read(n)` returns up to n bytes
+as a character string. `read(address, n)` and `write(address, n)` move bytes
+directly from or to memory, e.g. a whole Fortran array with the TARGET
+attribute, without copies:
+
+    n = dev%read(c_loc(values), 8*size(values))   ! bytes read, 0 at the end, -1 on an error
+
+Byte counts and positions can be default or 64-bit (`integer(c_long_long)`)
+integers; results are 64-bit. One character string holds at most 2 GiB: use
+an address, or read in pieces, for more. Sequential devices (pipes, network
+replies: `isSequential`) have no `size` and cannot `seek`."""
+signals = [
+    "readyRead: void -- New data can be read (for a QProcess, from the current read channel: `setReadChannel`).",
+]
+methods = [
+    { sig = "openMode(mode: QIODevice::OpenMode) -> bool", fortran_name = "open", cpp = "{self}->open(QIODevice::OpenMode({mode}))", doc = "Open the device: QIODevice_ReadOnly, _WriteOnly (which empties a file) or _ReadWrite, optionally with _Append, _Truncate, _Text, ... (`ior`). False on an error (see errorString)." },
+    "close() -- Close the device (writing what is buffered).",
+    "isOpen() -> bool -- True if the device is open.",
+    "isReadable() -> bool -- True if open for reading.",
+    "isWritable() -> bool -- True if open for writing.",
+    "isSequential() -> bool -- True for a stream (a pipe, a network reply): it has no size or position, and data can be read only once.",
+    "atEnd() -> bool -- True if there is nothing more to read now (more may still arrive on a sequential device).",
+    { sig = "size() -> int64", cpp = "{self}->size()", doc = "The size in bytes (sequential devices: the bytes waiting)." },
+    { sig = "pos() -> int64", cpp = "{self}->pos()", doc = "The position (0-based, in bytes) of the next read or write." },
+    { sig = "seek(pos: anyint) -> bool", cpp = "{self}->seek(qint64({pos}))", doc = "Go to byte `pos` (0-based); false if that is not possible." },
+    { sig = "bytesAvailable() -> int64", cpp = "{self}->bytesAvailable()", doc = "The number of bytes waiting to be read." },
+    { sig = "readBytes(maxSize: anyint) -> bytes", fortran_name = "read", cpp = "{self}->read(qtf_read_size({maxSize}))", doc = "The next bytes, at most `maxSize` ('' at the end, or on an error)." },
+    { sig = "readPointer(data: ptr, maxSize: anyint) -> int64", fortran_name = "read", cpp = "{self}->read(static_cast<char *>({data}), qint64({maxSize}))", doc = "Read at most `maxSize` bytes into the memory at `data` (which must have room for them); returns the number read (0: none left, -1: an error, or the end of a sequential device)." },
+    { sig = "peek(maxSize: anyint) -> bytes", cpp = "{self}->peek(qtf_read_size({maxSize}))", doc = "As `read(maxSize)`, but the bytes stay to be read again (e.g. to recognize a file format)." },
+    { sig = "readAll() -> bytes", cpp = "{self}->readAll()", doc = "All bytes that can be read now, as they are." },
+    { sig = "canReadLine() -> bool", doc = "True if a complete line can be read." },
+    { sig = "readLine() -> bytes", cpp = "qtf_read_line({self})", doc = "The next line, without its line break (at the end, what is left). For a QProcess, check `canReadLine()` first." },
+    { sig = "writeBytes(data: bytes) -> int64", fortran_name = "write", cpp = "{self}->write(data, data_len)", doc = "Write the bytes of `data` as they are; returns the number written (or queued, for a QProcess), or -1 on an error." },
+    { sig = "writeCount(data: bytes, size: anyint) -> int64", fortran_name = "write", cpp = "{self}->write(data, {size} < 0 ? data_len : std::min<long long>({size}, data_len))", doc = "Write only the first `size` bytes of `data` (all of them if negative)." },
+    { sig = "writePointer(data: ptr, size: anyint) -> int64", fortran_name = "write", cpp = "{self}->write(static_cast<const char *>({data}), qint64({size}))", doc = "Write the `size` bytes at address `data`, e.g. `c_loc(values)` of a Fortran array." },
+    { sig = "writeByteArray(data: QByteArray) -> int64", fortran_name = "write", cpp = "{self}->write(*{data})", doc = "Write a byte array." },
+    { sig = "writeDoubles(values: double[]) -> int64", cpp = "{self}->write(reinterpret_cast<const char *>({values}), qint64({n}) * qint64(sizeof(double)))", doc = "Write an array of doubles as raw bytes (native byte order); returns the number of bytes written, or -1." },
+    { sig = "writeInts(values: int[]) -> int64", cpp = "{self}->write(reinterpret_cast<const char *>({values}), qint64({n}) * qint64(sizeof(int)))", doc = "Write an array of (32-bit) integers as raw bytes (native byte order); returns the number of bytes written, or -1." },
+    "errorString() -> string -- The last error, as text.",
+]
+
+[[class]]
+name = "QFile"
+base = "QIODevice"
+doc = """
+A file, read and written as bytes (see QIODevice for `read`, `write`, `seek`,
+...), or an open file descriptor of the system.
+
+    f = QFile('data.bin')
+    if (f%open(QIODevice_ReadOnly)) then
+        ok = f%seek(1024)
+        header = f%read(16)
+        call f%close()
+    end if
+    call f%delete()
+
+Deleting the QFile object closes the file; `remove` deletes the file on disk.
+To replace a file safely, write it with a QSaveFile."""
+ctor = "(fileName: string = '', parent: QObject?) -- The file `fileName` (not opened yet, and it need not exist)."
+cpp_ctor = "new QFile({fileName}, {parent})"
+methods = [
+    { sig = "openDescriptor(fd: int, mode: QIODevice::OpenMode, handleFlags: QFileDevice::FileHandleFlags = QFileDevice_DontCloseHandle) -> bool", fortran_name = "open", cpp = "{self}->open({fd}, QIODevice::OpenMode({mode}), {handleFlags})", doc = "Use the open file descriptor `fd` (e.g. a pipe or a pseudo-terminal; 0, 1, 2: standard input, output, error). `close` leaves it open (QFileDevice_DontCloseHandle, the default) or closes it (QFileDevice_AutoCloseHandle)." },
+    "fileName() -> string -- The name of the file ('' for a file descriptor).",
+    "setFileName(name: string) -- Change the file (before `open`).",
+    "exists() -> bool -- True if the file exists.",
+    "remove() -> bool -- Delete the file on disk (closing it first); false on an error.",
+    "flush() -> bool -- Hand buffered writes to the system now; false on an error.",
+    "handle() -> int -- The file descriptor of the open file (-1 if not open).",
+]
+
+[[class]]
+name = "QBuffer"
+base = "QIODevice"
+doc = """
+A device in memory: write to it as to a file and take the bytes with `data`,
+or fill it with `setData` (or `QBuffer(data)`) and read them back. Open it
+first, e.g. to encode an image (QImage%save) or decode one (QImageReader):
+
+    buffer = QBuffer()
+    ok = buffer%open(QIODevice_WriteOnly)
+    ok = image%save(buffer, 'PNG')
+    png = buffer%data()"""
+ctors = [
+    { sig = "(parent: QObject?)", name = "new", doc = "An empty buffer." },
+    { sig = "(data: bytes, parent: QObject?)", name = "fromBytes", cpp = "qtf_buffer({data}, {parent})", doc = "A buffer holding a copy of the bytes of `data` (not opened yet)." },
+    { sig = "(data: QByteArray, parent: QObject?)", name = "fromByteArray", cpp = "qtf_buffer(*{data}, {parent})", doc = "A buffer holding a byte array's bytes: not copied until one of them is written to, so QByteArray_fromRawData lets a QBuffer read a Fortran array in place." },
+]
+methods = [
+    { sig = "data() -> bytes", cpp = "{self}->data()", doc = "A copy of the bytes held." },
+    { sig = "setDataBytes(data: bytes)", fortran_name = "setData", cpp = "{self}->setData({data})", doc = "Hold a copy of the bytes of `data` (the buffer must be closed)." },
+    { sig = "setDataByteArray(data: QByteArray)", fortran_name = "setData", cpp = "{self}->setData(*{data})", doc = "Hold a byte array's bytes (not copied until one of them is written to)." },
+    { sig = "buffer() -> QByteArray", cpp = "new QByteArray({self}->data())", doc = "The bytes held as a byte array, without copying them (delete it when done)." },
+]
+
+# ---------------------------------------------------------------------------
 # external programs
 
 [[class]]
@@ -404,6 +636,7 @@ fortran_procedures = """
 
 [[class]]
 name = "QProcess"
+base = "QIODevice"
 doc = """
 Runs an external program (a compiler, fpm, git, a language server, ...) and
 talks to it through its standard input, output and error.
@@ -427,7 +660,9 @@ timeout (default 30 s; -1: none).
 Output is read as raw bytes (`readAllStandardOutput`, `readLine`, ...),
 so text in any encoding comes through unchanged. Standard output and
 error are kept apart unless `setProcessChannelMode(QProcess_MergedChannels)`.
-Input is sent with `write`, and `closeWriteChannel` signals its end.
+Input is sent with `write`, and `closeWriteChannel` signals its end. A
+QProcess is a QIODevice: `read`, `readAll`, `readLine` and `readyRead` use the
+channel chosen with `setReadChannel`.
 
 A process failing to start is reported to `errorOccurred`
 (QProcess_FailedToStart), not to `finished`. Deleting a QProcess kills a
@@ -440,7 +675,6 @@ signals = [
     "stateChanged: int -- The state changed: slots get QProcess_NotRunning, QProcess_Starting or QProcess_Running.",
     "readyReadStandardOutput: void -- New standard output can be read.",
     "readyReadStandardError: void -- New standard error output can be read.",
-    "readyRead: void -- New data can be read from the current read channel (`setReadChannel`).",
 ]
 methods = [
     "setProgram(program: string) -- The program to run with `start()` (a name found on the PATH, or a path).",
@@ -459,10 +693,9 @@ methods = [
     "terminate() -- Ask the program to exit (SIGTERM on Unix, WM_CLOSE on Windows); it may ignore the request.",
     "kill() -- End the program at once.",
     "close() -- Kill the program if it is running and close all channels.",
-    { sig = "write(data: string) -> int", cpp = "int({self}->write(data, data_len))", doc = "Send `data` (bytes, as they are) to the program's standard input; returns the number of bytes queued, or -1 on error. Add a newline for line-oriented programs." },
+    { sig = "readAllStandardOutput() -> bytes", cpp = "{self}->readAllStandardOutput()", doc = "The standard output received since the last read (bytes, as the program wrote them)." },
+    { sig = "readAllStandardError() -> bytes", cpp = "{self}->readAllStandardError()", doc = "The standard error output received since the last read." },
     "closeWriteChannel() -- Close the program's standard input (once queued data is written), so it sees the end of its input.",
-    { sig = "canReadLine() -> bool", doc = "True if a complete line can be read from the current read channel." },
-    { sig = "bytesAvailable() -> int", cpp = "int({self}->bytesAvailable())", doc = "The number of bytes waiting in the current read channel." },
     "setReadChannel(channel: QProcess::ProcessChannel) -- The channel `readAll`, `readLine` and `readyRead` use: QProcess_StandardOutput (default) or QProcess_StandardError.",
     "readChannel() -> QProcess::ProcessChannel -- The current read channel.",
     "setProcessChannelMode(mode: QProcess::ProcessChannelMode) -- QProcess_SeparateChannels (default), QProcess_MergedChannels (standard error into standard output), QProcess_ForwardedChannels (both to this program's own output), ...",
@@ -474,86 +707,17 @@ methods = [
     "workingDirectory() -> string -- The working directory ('' for the default).",
     { sig = "setProcessEnvironment(environment: QProcessEnvironment)", cpp = "{self}->setProcessEnvironment(*{environment})", doc = "The program's environment variables (copied; default: this program's)." },
     { sig = "processEnvironment() -> QProcessEnvironment", cpp = "new QProcessEnvironment({self}->processEnvironment())", doc = "A copy of the environment set with `setProcessEnvironment` (empty if none was set; delete it when done)." },
+    { sig = "setUnixProcessParameters(flags: int, lowestFileDescriptorToClose: int = 0)", cpp = "qtf_set_unix_parameters({self}, {flags}, {lowestFileDescriptorToClose})", doc = "How the program is started on Unix: QProcess_UnixProcessFlag_* combined with `ior`, e.g. _CreateNewSession (Qt 6.7 or later; a session of its own, detached from the terminal) or _CloseFileDescriptors (all from `lowestFileDescriptorToClose` on, at least 3). Set it before `start`. Does nothing on Windows, or with Qt before 6.6." },
+    { sig = "unixProcessFlags() -> int", cpp = "qtf_unix_flags({self})", doc = "The flags set with `setUnixProcessParameters` (0 on Windows)." },
     "state() -> QProcess::ProcessState -- QProcess_NotRunning, QProcess_Starting or QProcess_Running.",
     "exitCode() -> int -- The exit code of the program that finished last.",
     "exitStatus() -> QProcess::ExitStatus -- QProcess_NormalExit, or QProcess_CrashExit if it crashed or was killed.",
     "error() -> QProcess::ProcessError -- The last error (QProcess_UnknownError if none).",
-    "errorString() -> string -- A description of the last error.",
     "processId() -> int64 -- The program's process id (0 if it is not running).",
     { sig = "static execute(program: string, arguments: strings) -> int", doc = "Run `program` with `arguments`, wait for it to finish, and return its exit code (-2: it could not be started, -1: it crashed). Its output goes to this program's own standard output and error." },
     { sig = "static splitCommand(command: string) -> strings", doc = "Split a command line into words as `startCommand` does: spaces separate words, double quotes group them." },
     { sig = "static nullDevice() -> string", doc = "The null device ('/dev/null', or 'NUL' on Windows), e.g. to discard output with `setStandardOutputFile`." },
 ]
-cpp = """
-// All standard output read so far, as bytes.
-QTF_API char *qtf_qprocess_readAllStandardOutput(void *self, int *len) {
-    return qtf_bytes(as<QProcess>(self)->readAllStandardOutput(), len);
-}
-
-// All standard error output read so far, as bytes.
-QTF_API char *qtf_qprocess_readAllStandardError(void *self, int *len) {
-    return qtf_bytes(as<QProcess>(self)->readAllStandardError(), len);
-}
-
-// Everything available in the current read channel, as bytes.
-QTF_API char *qtf_qprocess_readAll(void *self, int *len) { return qtf_bytes(as<QProcess>(self)->readAll(), len); }
-
-// One line from the current read channel, without its line break ("\\n" or "\\r\\n").
-QTF_API char *qtf_qprocess_readLine(void *self, int *len) {
-    QByteArray line = as<QProcess>(self)->readLine();
-    if (line.endsWith('\\n')) line.chop(1);
-    if (line.endsWith('\\r')) line.chop(1);
-    return qtf_bytes(line, len);
-}
-"""
-fortran_bindings = """
-procedure :: readAllStandardOutput => qprocess_readAllStandardOutput
-procedure :: readAllStandardError => qprocess_readAllStandardError
-procedure :: readAll => qprocess_readAll
-procedure :: readLine => qprocess_readLine
-"""
-fortran_procedures = """
-    !> The standard output received since the last read (bytes, as the program wrote them).
-    function qprocess_readAllStandardOutput(self) result(res)
-        class(QProcess), intent(in) :: self
-        character(len=:), allocatable :: res
-        integer(c_int) :: n
-        type(c_ptr) :: p
-        p = qtf_qprocess_readAllStandardOutput(qtf_live(self, 'QProcess%readAllStandardOutput'), n)
-        res = qtf_take_string(p, n)
-    end function qprocess_readAllStandardOutput
-
-    !> The standard error output received since the last read.
-    function qprocess_readAllStandardError(self) result(res)
-        class(QProcess), intent(in) :: self
-        character(len=:), allocatable :: res
-        integer(c_int) :: n
-        type(c_ptr) :: p
-        p = qtf_qprocess_readAllStandardError(qtf_live(self, 'QProcess%readAllStandardError'), n)
-        res = qtf_take_string(p, n)
-    end function qprocess_readAllStandardError
-
-    !> Everything waiting in the current read channel (see `setReadChannel`).
-    function qprocess_readAll(self) result(res)
-        class(QProcess), intent(in) :: self
-        character(len=:), allocatable :: res
-        integer(c_int) :: n
-        type(c_ptr) :: p
-        p = qtf_qprocess_readAll(qtf_live(self, 'QProcess%readAll'), n)
-        res = qtf_take_string(p, n)
-    end function qprocess_readAll
-
-    !> The next line of the current read channel, without its line break
-    !> (check `canReadLine()` first; at the end of the output, what is left).
-    function qprocess_readLine(self) result(res)
-        class(QProcess), intent(in) :: self
-        character(len=:), allocatable :: res
-        integer(c_int) :: n
-        type(c_ptr) :: p
-        p = qtf_qprocess_readLine(qtf_live(self, 'QProcess%readLine'), n)
-        res = qtf_take_string(p, n)
-    end function qprocess_readLine
-"""
 
 [[class]]
 name = "QFileSystemWatcher"
@@ -628,14 +792,6 @@ methods = [
 # ---------------------------------------------------------------------------
 # files
 
-[[enum]]
-doc = "QIODevice::OpenMode (flags)"
-values = [
-    "QIODevice_NotOpen = 0", "QIODevice_ReadOnly = 1", "QIODevice_WriteOnly = 2", "QIODevice_ReadWrite = 3",
-    "QIODevice_Append = 4", "QIODevice_Truncate = 8", "QIODevice_Text = 16", "QIODevice_Unbuffered = 32",
-    "QIODevice_NewOnly = 64", "QIODevice_ExistingOnly = 128",
-]
-
 [[class]]
 name = "QTemporaryDir"
 handle = true
@@ -670,24 +826,20 @@ fortran_procedures = """
 
 [[class]]
 name = "QSaveFile"
+base = "QIODevice"
 doc = """
 Writes a file safely: everything goes to a temporary file, and `commit`
 replaces the target only if all writes succeeded, so a crash or an error
 never leaves a half-written file. `open`, `write` (any bytes, as they are),
-then `commit` (or `cancelWriting`). Deleting it without committing discards
-the writes."""
+then `commit` (or `cancelWriting`); don't `close` it, which Qt treats as a
+fatal error. Deleting it without committing discards the writes."""
 ctor = "(fileName: string, parent: QObject?) -- A save file for `fileName` (not opened yet)."
 methods = [
-    { sig = "open(mode: QIODevice::OpenMode = QIODevice_WriteOnly) -> bool", cpp = "{self}->open(QIODevice::OpenMode({mode}))", doc = "Open for writing (QIODevice_WriteOnly; add QIODevice_Text for platform line endings); false on error (see errorString)." },
-    { sig = "write(data: string, size: int = -1) -> int64", cpp = "static_cast<long long>({self}->write(data, {size} < 0 ? data_len : std::min({size}, data_len)))", doc = "Write the bytes of `data` as they are (binary safe), or only its first `size` bytes; returns the number written, or -1 on error." },
-    { sig = "writeDoubles(values: double[]) -> int64", cpp = "static_cast<long long>({self}->write(reinterpret_cast<const char *>({values}), qint64({n}) * qint64(sizeof(double))))", doc = "Write an array of doubles as raw bytes (native byte order); returns the number of bytes written, or -1." },
-    { sig = "writeInts(values: int[]) -> int64", cpp = "static_cast<long long>({self}->write(reinterpret_cast<const char *>({values}), qint64({n}) * qint64(sizeof(int))))", doc = "Write an array of (32-bit) integers as raw bytes (native byte order); returns the number of bytes written, or -1." },
+    { sig = "openDefault() -> bool", fortran_name = "open", cpp = "{self}->open(QIODevice::WriteOnly)", doc = "Open for writing; false on error (see errorString). `open(ior(QIODevice_WriteOnly, QIODevice_Text))` writes platform line endings." },
     "commit() -> bool -- Close the file and replace the target with it; false if any write failed (the target is unchanged).",
     "cancelWriting() -- Discard what was written: `commit` will leave the target unchanged.",
     "fileName() -> string -- The target file.",
     "setFileName(name: string) -- Change the target (before `open`).",
-    "isOpen() -> bool -- True between `open` and `commit`.",
-    "errorString() -> string -- The last error, as text.",
     "setDirectWriteFallback(enabled: bool) -- Write in place when a temporary file cannot be created in the directory (not atomic; default off).",
 ]
 
@@ -701,6 +853,17 @@ values = [
     "QJsonValue_Array = 4", "QJsonValue_Object = 5", "QJsonValue_Undefined = 128",
 ]
 
+[[enum]]
+doc = "QJsonParseError::ParseError"
+values = [
+    "QJsonParseError_NoError = 0", "QJsonParseError_UnterminatedObject = 1", "QJsonParseError_MissingNameSeparator = 2",
+    "QJsonParseError_UnterminatedArray = 3", "QJsonParseError_MissingValueSeparator = 4",
+    "QJsonParseError_IllegalValue = 5", "QJsonParseError_TerminationByNumber = 6", "QJsonParseError_IllegalNumber = 7",
+    "QJsonParseError_IllegalEscapeSequence = 8", "QJsonParseError_IllegalUTF8String = 9",
+    "QJsonParseError_UnterminatedString = 10", "QJsonParseError_MissingObject = 11", "QJsonParseError_DeepNesting = 12",
+    "QJsonParseError_DocumentTooLarge = 13", "QJsonParseError_GarbageAtEnd = 14",
+]
+
 [[class]]
 name = "QJsonValue"
 handle = true
@@ -708,7 +871,10 @@ doc = """
 One JSON value: null, a boolean, a number, a string, an array or an object.
 Values from `object%value(key)` and `array%at(i)` are new handles: delete
 them when done. The typed getters of QJsonObject and QJsonArray
-(`stringValue`, `doubleAt`, ...) avoid handles for scalars."""
+(`stringValue`, `doubleAt`, ...) avoid handles for scalars.
+
+`QJsonValue_fromJson(text, error)` parses JSON text that may hold any kind of
+value (a QJsonDocument takes only an object or an array)."""
 ctors = [
     { sig = "()", name = "new", doc = "A JSON null." },
     { sig = "(value: bool)", name = "fromBool", doc = "A boolean." },
@@ -738,6 +904,22 @@ methods = [
 cpp = """
 // Delete a JSON value handle.
 QTF_API void qtf_qjsonvalue_delete(void *self) { delete as<QJsonValue>(self); }
+
+// Parse JSON text holding any value; `error` and `offset` say what failed and where (offset -1: nothing).
+QTF_API void *qtf_qjsonvalue_fromJson(const char *text, int text_len, int *error, int *offset) {
+    QJsonParseError e;
+    QJsonValue *v = qtf_json_value(QByteArray(text, text_len), &e);
+    *error = int(e.error);
+    *offset = e.error == QJsonParseError::NoError ? -1 : int(e.offset);
+    return v;
+}
+
+// The message for a QJsonParseError code.
+QTF_API char *qtf_json_errorString(int error, int *len) {
+    QJsonParseError e;
+    e.error = QJsonParseError::ParseError(error);
+    return qtf_to_c(error == QJsonParseError::NoError ? QString() : e.errorString(), len);
+}
 """
 fortran_bindings = "procedure :: delete => qjsonvalue_delete"
 fortran_procedures = """
@@ -747,6 +929,32 @@ fortran_procedures = """
         if (c_associated(self%ptr)) call qtf_qjsonvalue_delete(self%ptr)
         self%ptr = c_null_ptr
     end subroutine qjsonvalue_delete
+
+    !> Parse JSON text (UTF-8) holding any value: an object, an array, a string,
+    !> a number, true, false or null. On an error the value is undefined
+    !> (`isUndefined()`) and `error` says what is wrong and where. Delete the
+    !> value when done.
+    function QJsonValue_fromJson(text, error) result(value)
+        character(len=*), intent(in) :: text
+        type(QJsonParseError), intent(out), optional :: error
+        type(QJsonValue) :: value
+        integer(c_int) :: code, offset
+        value%ptr = qtf_qjsonvalue_fromJson(text, len(text, c_int), code, offset)
+        if (present(error)) then
+            error%error = int(code)
+            error%offset = int(offset)
+        end if
+    end function QJsonValue_fromJson
+
+    !> The error as text ('' if there was none).
+    function qjsonparseerror_errorString(self) result(res)
+        class(QJsonParseError), intent(in) :: self
+        character(len=:), allocatable :: res
+        integer(c_int) :: n
+        type(c_ptr) :: p
+        p = qtf_json_errorString(int(self%error, c_int), n)
+        res = qtf_take_string(p, n)
+    end function qjsonparseerror_errorString
 """
 
 [[class]]
@@ -969,14 +1177,15 @@ fortran_procedures = """
 
 [[class]]
 name = "QNetworkReply"
+base = "QIODevice"
 doc = """
 The answer to a request: connect `finished` (and `downloadProgress`, ...)
 and read the body with `readAll` in the slot; or, in scripts and tests,
 `waitForFinished`. The manager owns replies: call `deleteLater` when done
-with one (not `delete` inside its own slot)."""
+with one (not `delete` inside its own slot). It is a QIODevice: `readyRead`
+says that more of the body arrived, to be read piece by piece."""
 signals = [
     "finished: void -- The reply is complete (successfully or not: check `error`).",
-    "readyRead: void -- More of the body arrived (read it with `readAll` to stream it).",
     { sig = "errorOccurred: custom", fortran_type = "QSignalInt", lambda = "QNetworkReply::NetworkError e", emit = "qtf_emit_int(ref, int(e))", doc = "An error: a QNetworkReply_* code (`finished` follows)." },
     { sig = "downloadProgress: custom", fortran_type = "QSignalInt2", lambda = "qint64 received, qint64 total", emit = "qtf_emit_ints(ref, {qtf_clamp_int(received), qtf_clamp_int(total)})", doc = "Bytes received so far, and the total (-1 if unknown)." },
     { sig = "uploadProgress: custom", fortran_type = "QSignalInt2", lambda = "qint64 sent, qint64 total", emit = "qtf_emit_ints(ref, {qtf_clamp_int(sent), qtf_clamp_int(total)})", doc = "Bytes sent so far, and the total." },
@@ -986,7 +1195,6 @@ methods = [
     "isFinished() -> bool -- True when complete.",
     "isRunning() -> bool -- True while in progress.",
     { sig = "error() -> int", cpp = "int({self}->error())", doc = "QNetworkReply_NoError, or what went wrong (QNetworkReply_* codes; for HTTP errors also see `statusCode`)." },
-    "errorString() -> string -- The error, as text.",
     "abort() -- Stop now (error QNetworkReply_OperationCanceledError).",
     { sig = "url() -> string", cpp = "{self}->url().toString()", doc = "The URL (after redirects)." },
     { sig = "statusCode() -> int", cpp = "{self}->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt()", doc = "The HTTP status code (200, 404, ...). Other schemes may report 200 or 0: check `error` for them." },
@@ -995,24 +1203,7 @@ methods = [
     { sig = "hasRawHeader(name: string) -> bool", cpp = "{self}->hasRawHeader({name}.toUtf8())", doc = "True if the response has this header." },
     { sig = "rawHeaderNames() -> strings", cpp = "qtf_header_names({self})", doc = "The names of the response headers." },
     { sig = "contentType() -> string", cpp = "{self}->header(QNetworkRequest::ContentTypeHeader).toString()", doc = "The Content-Type ('' if unknown)." },
-    { sig = "bytesAvailable() -> int64", cpp = "static_cast<long long>({self}->bytesAvailable())", doc = "Bytes received and not yet read." },
 ]
-cpp = """
-// The body received so far (bytes, as they came).
-QTF_API char *qtf_qnetworkreply_readAll(void *self, int *len) { return qtf_bytes(as<QNetworkReply>(self)->readAll(), len); }
-"""
-fortran_bindings = "procedure :: readAll => qnetworkreply_readAll"
-fortran_procedures = """
-    !> The body received since the last read (bytes, as they came: e.g. UTF-8 text, or binary data).
-    function qnetworkreply_readAll(self) result(res)
-        class(QNetworkReply), intent(in) :: self
-        character(len=:), allocatable :: res
-        integer(c_int) :: n
-        type(c_ptr) :: p
-        p = qtf_qnetworkreply_readAll(qtf_live(self, 'QNetworkReply%readAll'), n)
-        res = qtf_take_string(p, n)
-    end function qnetworkreply_readAll
-"""
 
 [[class]]
 name = "QNetworkAccessManager"
@@ -1036,3 +1227,43 @@ methods = [
     { sig = "sendCustomRequest(request: QNetworkRequest, verb: string, data: string = '') -> QNetworkReply", cpp = "{self}->sendCustomRequest(*{request}, {verb}.toUtf8(), QByteArray(data, data_len))", doc = "Send a request with another HTTP verb (e.g. 'PATCH') and an optional body." },
     { sig = "setTransferTimeout(msecs: int)", cpp = "{self}->setTransferTimeout(std::chrono::milliseconds({msecs}))", doc = "The default transfer timeout of its requests (0: none)." },
 ]
+
+# ---------------------------------------------------------------------------
+# locales
+
+[[class]]
+name = "QLocale"
+handle = true
+doc = """
+How a language and country write numbers. `QLocale()` is the application's
+default (the user's settings), `QLocale_c()` the one of programming languages
+('.' as the decimal point), `QLocale('de_DE')` a given one, and
+`widget%locale()` what a widget (e.g. a QDoubleSpinBox) uses. Release it with
+`delete`."""
+ctors = [
+    { sig = "()", name = "new", doc = "The application's default locale." },
+    { sig = "(name: string)", name = "fromName", doc = "The locale `name`, e.g. 'en_US' or 'de_DE' (the C locale if it is unknown)." },
+]
+methods = [
+    { sig = "static c() -> QLocale", cpp = "new QLocale(QLocale::c())", doc = "The C locale (English, '.' as the decimal point, no digit grouping); delete it when done." },
+    { sig = "static system() -> QLocale", cpp = "new QLocale(QLocale::system())", doc = "The system's locale; delete it when done." },
+    "name() -> string -- The name, e.g. 'de_DE' ('C' for the C locale).",
+    { sig = "decimalPoint() -> string", cpp = "QString({self}->decimalPoint())", doc = "The decimal point, e.g. '.' or ','." },
+    { sig = "zeroDigit() -> string", cpp = "QString({self}->zeroDigit())", doc = "The digit zero: '0', or in some scripts another character (UTF-8), which the other digits follow." },
+    { sig = "groupSeparator() -> string", cpp = "QString({self}->groupSeparator())", doc = "The separator of digit groups (thousands), e.g. ',', '.' or a no-break space." },
+    { sig = "toString(value: double, format: string = 'g', precision: int = 6) -> string", cpp = "{self}->toString({value}, {format}.isEmpty() ? 'g' : {format}.at(0).toLatin1(), {precision})", doc = "A number as this locale writes it: format 'f' (`precision` decimals), 'e' (scientific) or 'g' (the shorter one, `precision` significant digits)." },
+    { sig = "toDouble(text: string, ok: bool&) -> double", cpp = "{self}->toDouble({text}, {ok})", doc = "Read a number written in this locale (0 and `ok` false if it is not one)." },
+]
+cpp = """
+// Release a locale.
+QTF_API void qtf_qlocale_delete(void *self) { delete as<QLocale>(self); }
+"""
+fortran_bindings = "procedure :: delete => qlocale_delete"
+fortran_procedures = """
+    !> Release the locale.
+    subroutine qlocale_delete(self)
+        class(QLocale), intent(inout) :: self
+        if (c_associated(self%ptr)) call qtf_qlocale_delete(self%ptr)
+        self%ptr = c_null_ptr
+    end subroutine qlocale_delete
+"""

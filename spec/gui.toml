@@ -15,6 +15,7 @@ uses = [
     "use qt_c_util",
     "use qt_c_gui",
     "use qt_core",
+    "use qt_core_classes",
     "use qt_gui_types",
     "use qt_geometry",
 ]
@@ -28,11 +29,19 @@ cpp_includes = [
     "QValidator", "QIntValidator", "QDoubleValidator", "QRegularExpressionValidator", "QRegularExpression", "QLocale",
     "QTextCursor", "QTextDocument", "QTextBlock", "QTextCharFormat", "QTextLayout", "QSyntaxHighlighter",
     "QFontDatabase", "QFontInfo", "QPalette", "QActionGroup", "QShortcut", "QDesktopServices", "QStyleHints",
-    "QSvgRenderer", "QSvgGenerator", "QBuffer",
+    "QSvgRenderer", "QSvgGenerator", "QBuffer", "QIODevice", "QImageReader",
     "cmath", "vector", "algorithm",
 ]
 
 cpp_prelude = """
+// Save an image to a device or a file; an empty format is taken from the file's
+// extension, and a quality < 0 is the format's default.
+template <typename Target>
+static bool qtf_save_image(const QImage *img, Target target, const QString &format, int quality) {
+    const QByteArray f = format.toLatin1();
+    return img->save(target, f.isEmpty() ? nullptr : f.constData(), quality);
+}
+
 // Load an SVG file, or SVG text (starting with '<'), into a renderer.
 static QSvgRenderer *qtf_svg_load(QSvgRenderer *r, const QString &source) {
     if (source.trimmed().startsWith(u'<')) r->load(source.toUtf8());
@@ -1058,6 +1067,42 @@ doc = "QTextDocument::FindFlag (combine with ior)"
 values = ["QTextDocument_FindBackward = 1", "QTextDocument_FindCaseSensitively = 2", "QTextDocument_FindWholeWords = 4"]
 
 [[enum]]
+doc = "QTextDocument::MarkdownFeature (flags)"
+values = [
+    "QTextDocument_MarkdownDialectCommonMark = 0", "QTextDocument_MarkdownNoHTML = 0x60",
+    "QTextDocument_MarkdownDialectGitHub = 0x104F0C",
+]
+
+[[enum]]
+doc = "Qt::Edge (flags; QWindow%startSystemResize)"
+values = ["Qt_TopEdge = 1", "Qt_LeftEdge = 2", "Qt_RightEdge = 4", "Qt_BottomEdge = 8"]
+
+[[enum]]
+doc = "QImage::Format"
+values = [
+    "QImage_Format_Invalid = 0", "QImage_Format_Mono = 1", "QImage_Format_MonoLSB = 2", "QImage_Format_Indexed8 = 3",
+    "QImage_Format_RGB32 = 4", "QImage_Format_ARGB32 = 5", "QImage_Format_ARGB32_Premultiplied = 6",
+    "QImage_Format_RGB16 = 7", "QImage_Format_ARGB8565_Premultiplied = 8", "QImage_Format_RGB666 = 9",
+    "QImage_Format_ARGB6666_Premultiplied = 10", "QImage_Format_RGB555 = 11",
+    "QImage_Format_ARGB8555_Premultiplied = 12", "QImage_Format_RGB888 = 13", "QImage_Format_RGB444 = 14",
+    "QImage_Format_ARGB4444_Premultiplied = 15", "QImage_Format_RGBX8888 = 16", "QImage_Format_RGBA8888 = 17",
+    "QImage_Format_RGBA8888_Premultiplied = 18", "QImage_Format_BGR30 = 19",
+    "QImage_Format_A2BGR30_Premultiplied = 20", "QImage_Format_RGB30 = 21",
+    "QImage_Format_A2RGB30_Premultiplied = 22", "QImage_Format_Alpha8 = 23", "QImage_Format_Grayscale8 = 24",
+    "QImage_Format_RGBX64 = 25", "QImage_Format_RGBA64 = 26", "QImage_Format_RGBA64_Premultiplied = 27",
+    "QImage_Format_Grayscale16 = 28", "QImage_Format_BGR888 = 29", "QImage_Format_RGBX16FPx4 = 30",
+    "QImage_Format_RGBA16FPx4 = 31", "QImage_Format_RGBA16FPx4_Premultiplied = 32", "QImage_Format_RGBX32FPx4 = 33",
+    "QImage_Format_RGBA32FPx4 = 34", "QImage_Format_RGBA32FPx4_Premultiplied = 35", "QImage_Format_CMYK8888 = 36",
+]
+
+[[enum]]
+doc = "QImageReader::ImageReaderError"
+values = [
+    "QImageReader_UnknownError = 0", "QImageReader_FileNotFoundError = 1", "QImageReader_DeviceError = 2",
+    "QImageReader_UnsupportedFormatError = 3", "QImageReader_InvalidDataError = 4",
+]
+
+[[enum]]
 doc = "QPainter::RenderHint"
 values = [
     "QPainter_Antialiasing = 1",
@@ -1251,9 +1296,26 @@ values = [
 [[class]]
 name = "QImage"
 handle = true
-doc = "An image in memory (a C++ QImage); release it with `delete`."
+doc = """
+An image in memory (a C++ QImage); release it with `delete`.
+
+Its pixels can be read and written directly, without copies:
+
+- `call img%pixels(p)` points a Fortran array at them: `p(x+1, y+1)`, as
+  32-bit integers (0xAARRGGBB) for the 32-bit formats, or as raw bytes.
+- `QImage(c_loc(buffer), width, height, bytesPerLine, format)` makes an image
+  that uses a Fortran array (with the TARGET attribute) as its memory.
+- `bits()`, `constBits()` and `bytesPerLine()` give the address and layout, for
+  `c_f_pointer` or for other libraries.
+
+QImage shares memory between copies until one is written to (e.g. the results
+of `convertToFormat` to the same format, or a QPixmap made from it). `bits` and
+`pixels` therefore give the image memory of its own first if it is shared, so
+get them again after making such copies. They are valid until the image is
+deleted."""
 ctors = [
-    { sig = "(width: int, height: int)", name = "new", cpp = "new QImage({width}, {height}, QImage::Format_ARGB32_Premultiplied)", doc = "A new, uninitialized ARGB32 image; `fill` it before use." },
+    { sig = "(width: int, height: int, format: QImage::Format = QImage_Format_ARGB32_Premultiplied)", name = "new", cpp = "new QImage({width}, {height}, {format})", doc = "A new, uninitialized image (QImage_Format_*; default: ARGB32, premultiplied); `fill` it before use." },
+    { sig = "(data: ptr, width: int, height: int, bytesPerLine: int, format: QImage::Format)", name = "fromBuffer", cpp = "new QImage(static_cast<uchar *>({data}), {width}, {height}, qsizetype({bytesPerLine}), {format})", doc = "An image using the pixels at address `data` in place, `bytesPerLine` bytes per row, the top row first. The memory is not copied or freed: it must outlive the image (`copy` makes an independent one). Null if the layout is not valid." },
     { sig = "(fileName: string)", name = "fromFile", doc = "Load an image file; check `isNull()` for failure." },
 ]
 methods = [
@@ -1262,7 +1324,17 @@ methods = [
     "size() -> QSize -- The size in pixels.",
     "fill(color: QColor) -- Fill the whole image with `color`.",
     "setPixelColor(x: int, y: int, color: QColor) -- Set pixel (x, y), 0-based, to `color`.",
-    "save(fileName: string) -> bool -- Save to a file; the format follows the extension (.png, .jpg, ...).",
+    { sig = "saveFile(fileName: string, format: string = '', quality: int = -1) -> bool", fortran_name = "save", cpp = "qtf_save_image({self}, {fileName}, {format}, {quality})", doc = "Save to a file; the format follows the extension (.png, .jpg, ...) unless given ('PNG', 'JPG', ...). `quality`: 0 (small file) to 100, or -1 for the format's default." },
+    { sig = "saveDevice(device: QIODevice, format: string, quality: int = -1) -> bool", fortran_name = "save", cpp = "qtf_save_image({self}, {device}, {format}, {quality})", doc = "Write the image to a device open for writing, e.g. a QBuffer to encode it in memory, in `format` ('PNG', 'JPG', ...)." },
+    "format() -> QImage::Format -- How the pixels are stored: a QImage_Format_* constant (QImage_Format_Invalid for a null image).",
+    "depth() -> int -- Bits per pixel.",
+    "hasAlphaChannel() -> bool -- True if the format has transparency.",
+    { sig = "convertToFormat(format: QImage::Format) -> QImage", cpp = "new QImage({self}->convertToFormat({format}))", doc = "A new image with the same picture in another format (delete it when done)." },
+    { sig = "copy() -> QImage", cpp = "new QImage({self}->copy())", doc = "A new image with its own copy of the pixels (delete it when done)." },
+    { sig = "bytesPerLine() -> int", cpp = "int({self}->bytesPerLine())", doc = "Bytes from one row to the next: at least width*depth/8 (rows of a new image are padded to a multiple of 4 bytes)." },
+    { sig = "sizeInBytes() -> int64", cpp = "{self}->sizeInBytes()", doc = "The size of the pixels in bytes: height*bytesPerLine." },
+    { sig = "bits() -> ptr", cpp = "{self}->bits()", doc = "The address of the pixels, to read and write them (row by row from the top; c_null_ptr for a null image). See also `pixels`." },
+    { sig = "constBits() -> ptr", cpp = "{self}->constBits()", doc = "The address of the pixels, only to read them (never makes a copy)." },
 ]
 cpp = '''
 // Release an image.
@@ -1280,6 +1352,8 @@ fortran_bindings = '''
 procedure :: delete => qimage_delete
 procedure :: isNull => qimage_isNull
 procedure :: pixelColor => qimage_pixelColor
+procedure, private :: qimage_pixels32, qimage_pixels8
+generic :: pixels => qimage_pixels32, qimage_pixels8
 '''
 fortran_procedures = '''
     !> An image of a 2D array through a colormap. Pixel (i-1, j-1) shows
@@ -1351,6 +1425,81 @@ fortran_procedures = '''
         call qtf_qimage_pixelColor(self%ptr, int(x, c_int), int(y, c_int), r, g, b, a)
         c = QColor(r, g, b, a)
     end function qimage_pixelColor
+
+    !> Point `p` at the pixels of a 32-bit image (Format_RGB32, ARGB32, ...),
+    !> without copying them: `p(x+1, y+1)` is pixel (x, y), as the integer
+    !> 0xAARRGGBB in these formats. Writing to `p` changes the image. Not
+    !> associated for a null image or another depth (see `convertToFormat`).
+    !> Valid until the image is deleted.
+    subroutine qimage_pixels32(self, p)
+        class(QImage), intent(in) :: self
+        integer(c_int32_t), pointer, intent(out) :: p(:, :)
+        integer(c_int32_t), pointer :: rows(:, :)
+        nullify(p)
+        if (self%isNull()) return
+        if (self%depth() /= 32 .or. mod(self%bytesPerLine(), 4) /= 0) return
+        call c_f_pointer(self%bits(), rows, [self%bytesPerLine()/4, self%height()])
+        p => rows(1:self%width(), :)
+    end subroutine qimage_pixels32
+
+    !> Point `p` at the raw bytes of an image of any format, without copying
+    !> them: `p(:, y+1)` are the `bytesPerLine()` bytes of row y (for the 8-bit
+    !> formats, `p(x+1, y+1)` is pixel (x, y)). Not associated for a null image.
+    !> Valid until the image is deleted.
+    subroutine qimage_pixels8(self, p)
+        class(QImage), intent(in) :: self
+        integer(c_int8_t), pointer, intent(out) :: p(:, :)
+        nullify(p)
+        if (self%isNull()) return
+        call c_f_pointer(self%bits(), p, [self%bytesPerLine(), self%height()])
+    end subroutine qimage_pixels8
+'''
+
+[[class]]
+name = "QImageReader"
+handle = true
+doc = """
+Reads an image from a file or from any QIODevice, e.g. a QBuffer holding an
+encoded image, and says what is wrong if it can't:
+
+    buffer = QBuffer(png_bytes)
+    ok = buffer%open(QIODevice_ReadOnly)
+    reader = QImageReader(buffer)
+    call reader%setAutoTransform(.true.)
+    img = reader%read()
+    if (img%isNull()) print *, reader%errorString()
+
+The device must stay open, and outlive the reader. Delete the reader when
+done (images it returned stay)."""
+ctors = [
+    { sig = "(device: QIODevice, format: string = '')", name = "fromDevice", cpp = "new QImageReader({device}, {format}.toLatin1())", doc = "Read from a device open for reading. The format is recognized from the contents, unless given ('PNG', 'JPG', ...)." },
+    { sig = "(fileName: string, format: string = '')", name = "fromFile", cpp = "new QImageReader({fileName}, {format}.toLatin1())", doc = "Read from a file." },
+]
+methods = [
+    "canRead() -> bool -- True if there is an image that can be read.",
+    "size() -> QSize -- The image's size, usually without decoding it (from the file header; -1 x -1 if that is not possible).",
+    { sig = "read() -> QImage", cpp = "new QImage({self}->read())", doc = "Read the image (null on an error: see `errorString`); delete it when done." },
+    { sig = "format() -> string", cpp = "QString::fromLatin1({self}->format())", doc = "The image's format, e.g. 'png' ('' if it is not recognized)." },
+    "setAutoDetectImageFormat(enabled: bool) -- Recognize the format from the contents (default), or (false) only use the format given or the file extension.",
+    "autoDetectImageFormat() -> bool -- True if the format is recognized from the contents.",
+    "setAutoTransform(enabled: bool) -- Rotate and mirror the image as its metadata says (e.g. photos taken in portrait orientation; default off).",
+    "autoTransform() -> bool -- True if the image is transformed as its metadata says.",
+    "setScaledSize(size: QSize) -- Scale the image to `size` while reading it (fast for JPEG, e.g. for thumbnails).",
+    "error() -> QImageReader::ImageReaderError -- The kind of the last error: a QImageReader_*Error constant.",
+    "errorString() -> string -- The last error, as text.",
+]
+cpp = '''
+// Release an image reader.
+QTF_API void qtf_qimagereader_delete(void *self) { delete as<QImageReader>(self); }
+'''
+fortran_bindings = "procedure :: delete => qimagereader_delete"
+fortran_procedures = '''
+    !> Release the reader (not its device).
+    subroutine qimagereader_delete(self)
+        class(QImageReader), intent(inout) :: self
+        if (c_associated(self%ptr)) call qtf_qimagereader_delete(self%ptr)
+        self%ptr = c_null_ptr
+    end subroutine qimagereader_delete
 '''
 
 [[class]]
@@ -2157,6 +2306,8 @@ methods = [
     "setTitle(title: string) -- The window title (for a top-level window).",
     "title() -> string -- The window title.",
     "screen() -> QScreen -- The screen the window is on.",
+    "startSystemMove() -> bool -- Let the system move the window with the mouse, e.g. from the mouse press on a title bar of your own; false if the platform does not support it (then move it yourself).",
+    "startSystemResize(edges: Qt::Edges) -> bool -- Let the system resize the window with the mouse from an edge or a corner: Qt_TopEdge, _LeftEdge, _RightEdge, _BottomEdge (`ior` two adjacent ones for a corner); false if the platform does not support it.",
     "requestUpdate() -- Ask for an UpdateRequest event (a QtfEventFilter's `updateRequest`) at the next frame, for render loops on the GUI thread.",
 ]
 
@@ -2183,6 +2334,9 @@ signals = [
 methods = [
     "toPlainText() -> string -- The text (lines separated by newlines).",
     "setPlainText(text: string) -- Replace the text (clears the undo history).",
+    { sig = "setMarkdown(markdown: string, features: QTextDocument::MarkdownFeatures = QTextDocument_MarkdownDialectGitHub)", doc = "Replace the contents with Markdown. `features`: QTextDocument_MarkdownDialectGitHub (default) or _MarkdownDialectCommonMark, with `ior(..., QTextDocument_MarkdownNoHTML)` to treat HTML in it as plain text (for text you don't trust)." },
+    { sig = "toMarkdown(features: QTextDocument::MarkdownFeatures = QTextDocument_MarkdownDialectGitHub) -> string", doc = "The contents as Markdown." },
+    { sig = "toHtml() -> string", doc = "The contents as HTML." },
     "isEmpty() -> bool -- True if the document has no text.",
     "blockCount() -> int -- The number of blocks (lines).",
     "characterCount() -> int -- The number of characters, including the line breaks and a final paragraph separator.",

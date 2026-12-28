@@ -1,6 +1,7 @@
 // Shared definitions for the qtf C ABI shim.
 #pragma once
 
+#include <QByteArray>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -86,8 +87,18 @@ void qtf_emit_ints_string(const qtf_slot &slot, std::initializer_list<int> ints,
 typedef bool (*qtf_connector_fn)(void *sender, const qtf_slot &slot);
 bool qtf_register_connector(int signal, qtf_connector_fn fn);
 
+// An object pointer returned through an output argument (`qtf_handle *x`).
+typedef void *qtf_handle;
+
 // Strings returned to Fortran are malloc'd UTF-8 buffers, released by qtf_free.
 char *qtf_to_c(const QString &s, int *len);
+
+// Bytes for Fortran: a malloc'd copy (released by qtf_free) and its length,
+// passed as they are, not decoded and re-encoded.
+char *qtf_bytes(const QByteArray &b, int *len);
+
+// A memory address for Fortran (a type(c_ptr)).
+inline void *qtf_address(const void *p) { return const_cast<void *>(p); }
 
 // String lists are returned as one malloc'd buffer of NUL-terminated strings.
 char *qtf_list_to_c(const QStringList &list, int *len);

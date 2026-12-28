@@ -8,15 +8,20 @@
 
 #include "qtf_common.h"
 
+#include <QBuffer>
+#include <QByteArray>
 #include <QCoreApplication>
 #include <QDir>
 #include <QEventLoop>
+#include <QFile>
 #include <QFileInfo>
 #include <QFileSystemWatcher>
+#include <QIODevice>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
+#include <QLocale>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -25,6 +30,7 @@
 #include <QSaveFile>
 #include <QSettings>
 #include <QSocketNotifier>
+#include <QStandardPaths>
 #include <QStringList>
 #include <QTemporaryDir>
 #include <QThread>
@@ -42,22 +48,21 @@ template <typename T> static T *as(void *p) { return static_cast<T *>(p); }
 enum : int {
     QTF_SIG_QTHREAD_STARTED = 4000,
     QTF_SIG_QTHREAD_FINISHED = 4001,
-    QTF_SIG_QPROCESS_STARTED = 4002,
-    QTF_SIG_QPROCESS_FINISHED = 4003,
-    QTF_SIG_QPROCESS_ERROROCCURRED = 4004,
-    QTF_SIG_QPROCESS_STATECHANGED = 4005,
-    QTF_SIG_QPROCESS_READYREADSTANDARDOUTPUT = 4006,
-    QTF_SIG_QPROCESS_READYREADSTANDARDERROR = 4007,
-    QTF_SIG_QPROCESS_READYREAD = 4008,
+    QTF_SIG_QIODEVICE_READYREAD = 4002,
+    QTF_SIG_QPROCESS_STARTED = 4003,
+    QTF_SIG_QPROCESS_FINISHED = 4004,
+    QTF_SIG_QPROCESS_ERROROCCURRED = 4005,
+    QTF_SIG_QPROCESS_STATECHANGED = 4006,
+    QTF_SIG_QPROCESS_READYREADSTANDARDOUTPUT = 4007,
+    QTF_SIG_QPROCESS_READYREADSTANDARDERROR = 4008,
     QTF_SIG_QFILESYSTEMWATCHER_FILECHANGED = 4009,
     QTF_SIG_QFILESYSTEMWATCHER_DIRECTORYCHANGED = 4010,
     QTF_SIG_QSOCKETNOTIFIER_ACTIVATED = 4011,
     QTF_SIG_QWINEVENTNOTIFIER_ACTIVATED = 4012,
     QTF_SIG_QNETWORKREPLY_FINISHED = 4013,
-    QTF_SIG_QNETWORKREPLY_READYREAD = 4014,
-    QTF_SIG_QNETWORKREPLY_ERROROCCURRED = 4015,
-    QTF_SIG_QNETWORKREPLY_DOWNLOADPROGRESS = 4016,
-    QTF_SIG_QNETWORKREPLY_UPLOADPROGRESS = 4017,
+    QTF_SIG_QNETWORKREPLY_ERROROCCURRED = 4014,
+    QTF_SIG_QNETWORKREPLY_DOWNLOADPROGRESS = 4015,
+    QTF_SIG_QNETWORKREPLY_UPLOADPROGRESS = 4016,
 };
 
 // Runs (op 0) or frees (op 1) the Fortran task of a thread.
@@ -91,16 +96,6 @@ class QtfThread : public QThread {
 static void qtf_thread_wait(QThread *t, int msecs) {
     if (msecs < 0) t->wait();
     else t->wait(QDeadlineTimer(msecs));
-}
-
-// Bytes for Fortran: a malloc'd copy (released by qtf_free) and its length.
-// Process output is passed as raw bytes, not decoded and re-encoded.
-static char *qtf_bytes(const QByteArray &b, int *len) {
-    *len = static_cast<int>(b.size());
-    char *p = static_cast<char *>(std::malloc(b.size() + 1));
-    std::memcpy(p, b.constData(), b.size());
-    p[b.size()] = 0;
-    return p;
 }
 
 // A new thread that will run the Fortran task `task`, owned by `parent` if given.
@@ -194,6 +189,67 @@ static QJsonDocument *qtf_json_parse(const QString &text) {
 
 static QString qtf_json_text(const QJsonDocument &d, bool compact) {
     return QString::fromUtf8(d.toJson(compact ? QJsonDocument::Compact : QJsonDocument::Indented));
+}
+
+// Parse any JSON value (undefined on an error, which goes to `e`).
+static QJsonValue *qtf_json_value(const QByteArray &text, QJsonParseError *e) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
+    return new QJsonValue(QJsonValue::fromJson(text, e));
+#else
+    // Before Qt 6.9 only documents (arrays, objects) can be parsed: wrap the value in an array.
+    const QJsonArray a = QJsonDocument::fromJson('[' + text + ']', e).array();
+    if (e->error == QJsonParseError::NoError && a.size() != 1) {
+        e->error = a.isEmpty() ? QJsonParseError::IllegalValue : QJsonParseError::GarbageAtEnd;
+        e->offset = 1;
+    }
+    if (e->error != QJsonParseError::NoError) {
+        e->offset = std::clamp(int(e->offset) - 1, 0, int(text.size()));
+        return new QJsonValue(QJsonValue::Undefined);
+    }
+    return new QJsonValue(a.first());
+#endif
+}
+
+// A line from a device, without its line break ("\n" or "\r\n").
+static QByteArray qtf_read_line(QIODevice *d) {
+    QByteArray line = d->readLine();
+    if (line.endsWith('\n')) line.chop(1);
+    if (line.endsWith('\r')) line.chop(1);
+    return line;
+}
+
+// The number of bytes to ask a device for: what fits in one Fortran string.
+static qint64 qtf_read_size(long long n) { return std::clamp<long long>(n, 0, 2147483647LL - 1); }
+
+// An in-memory device holding a copy of `data`.
+static QBuffer *qtf_buffer(const QByteArray &data, QObject *parent) {
+    auto *b = new QBuffer(parent);
+    b->setData(data);
+    return b;
+}
+
+// Settings for the child process between fork and exec (QProcess::UnixProcessFlags).
+// They exist only on Unix, and with Qt 6.6 or later: otherwise nothing is set.
+static void qtf_set_unix_parameters(QProcess *p, int flags, int lowest_fd) {
+#if defined(Q_OS_UNIX) && QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    QProcess::UnixProcessParameters u;
+    u.flags = QProcess::UnixProcessFlags::fromInt(quint32(flags));
+    u.lowestFileDescriptorToClose = lowest_fd;
+    p->setUnixProcessParameters(u);
+#else
+    (void)p;
+    (void)flags;
+    (void)lowest_fd;
+#endif
+}
+
+static int qtf_unix_flags(const QProcess *p) {
+#if defined(Q_OS_UNIX) && QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    return int(p->unixProcessParameters().flags.toInt());
+#else
+    (void)p;
+    return 0;
+#endif
 }
 
 // The integers of a JSON array (non-numbers as 0).
@@ -369,6 +425,208 @@ QTF_API int qtf_qthread_idealThreadCount(void) { return QThread::idealThreadCoun
 QTF_API void qtf_qthread_msleep(int msecs) { QThread::msleep(msecs); }
 
 // ---------------------------------------------------------------------------
+// QByteArray
+
+// Release a byte array.
+QTF_API void qtf_qbytearray_delete(void *self) { delete as<QByteArray>(self); }
+
+// An array holding a copy of the bytes of `data`.
+QTF_API void *qtf_qbytearray_new(const char *data, int data_len) {
+    return new QByteArray(QByteArray(data, data_len));
+}
+
+// A byte array using the `size` bytes at address `data` in place (not copied; they must outlive it). Delete it when done; the memory itself stays yours.
+QTF_API void *qtf_qbytearray_fromRawData(void *data, long long size) {
+    return new QByteArray(QByteArray::fromRawData(static_cast<const char *>(data), qsizetype(size)));
+}
+
+// The address of the bytes (read only), for c_f_pointer.
+QTF_API void *qtf_qbytearray_constData(void *self) { return qtf_address(as<QByteArray>(self)->constData()); }
+
+// The number of bytes.
+QTF_API long long qtf_qbytearray_size(void *self) {
+    return static_cast<long long>(as<QByteArray>(self)->size());
+}
+
+// True if there are no bytes.
+QTF_API int qtf_qbytearray_isEmpty(void *self) { return qtf_bool(as<QByteArray>(self)->isEmpty()); }
+
+// A copy of the bytes as a character string (as they are).
+QTF_API char *qtf_qbytearray_toString(void *self, int *len) { return qtf_bytes(*as<QByteArray>(self), len); }
+
+// ---------------------------------------------------------------------------
+// QIODevice
+
+// Open the device: QIODevice_ReadOnly, _WriteOnly (which empties a file) or _ReadWrite, optionally with _Append, _Truncate, _Text, ... (`ior`). False on an error (see errorString).
+QTF_API int qtf_qiodevice_openMode(void *self, int mode) {
+    return qtf_bool(as<QIODevice>(self)->open(QIODevice::OpenMode(QIODevice::OpenMode(mode))));
+}
+
+// Close the device (writing what is buffered).
+QTF_API void qtf_qiodevice_close(void *self) { as<QIODevice>(self)->close(); }
+
+// True if the device is open.
+QTF_API int qtf_qiodevice_isOpen(void *self) { return qtf_bool(as<QIODevice>(self)->isOpen()); }
+
+// True if open for reading.
+QTF_API int qtf_qiodevice_isReadable(void *self) { return qtf_bool(as<QIODevice>(self)->isReadable()); }
+
+// True if open for writing.
+QTF_API int qtf_qiodevice_isWritable(void *self) { return qtf_bool(as<QIODevice>(self)->isWritable()); }
+
+// True for a stream (a pipe, a network reply): it has no size or position, and data can be read only once.
+QTF_API int qtf_qiodevice_isSequential(void *self) { return qtf_bool(as<QIODevice>(self)->isSequential()); }
+
+// True if there is nothing more to read now (more may still arrive on a sequential device).
+QTF_API int qtf_qiodevice_atEnd(void *self) { return qtf_bool(as<QIODevice>(self)->atEnd()); }
+
+// The size in bytes (sequential devices: the bytes waiting).
+QTF_API long long qtf_qiodevice_size(void *self) {
+    return static_cast<long long>(as<QIODevice>(self)->size());
+}
+
+// The position (0-based, in bytes) of the next read or write.
+QTF_API long long qtf_qiodevice_pos(void *self) { return static_cast<long long>(as<QIODevice>(self)->pos()); }
+
+// Go to byte `pos` (0-based); false if that is not possible.
+QTF_API int qtf_qiodevice_seek(void *self, long long pos) {
+    return qtf_bool(as<QIODevice>(self)->seek(qint64(pos)));
+}
+
+// The number of bytes waiting to be read.
+QTF_API long long qtf_qiodevice_bytesAvailable(void *self) {
+    return static_cast<long long>(as<QIODevice>(self)->bytesAvailable());
+}
+
+// The next bytes, at most `maxSize` ('' at the end, or on an error).
+QTF_API char *qtf_qiodevice_readBytes(void *self, long long maxSize, int *len) {
+    return qtf_bytes(as<QIODevice>(self)->read(qtf_read_size(maxSize)), len);
+}
+
+// Read at most `maxSize` bytes into the memory at `data` (which must have room for them); returns the number read (0: none left, -1: an error, or the end of a sequential device).
+QTF_API long long qtf_qiodevice_readPointer(void *self, void *data, long long maxSize) {
+    return static_cast<long long>(as<QIODevice>(self)->read(static_cast<char *>(data), qint64(maxSize)));
+}
+
+// As `read(maxSize)`, but the bytes stay to be read again (e.g. to recognize a file format).
+QTF_API char *qtf_qiodevice_peek(void *self, long long maxSize, int *len) {
+    return qtf_bytes(as<QIODevice>(self)->peek(qtf_read_size(maxSize)), len);
+}
+
+// All bytes that can be read now, as they are.
+QTF_API char *qtf_qiodevice_readAll(void *self, int *len) {
+    return qtf_bytes(as<QIODevice>(self)->readAll(), len);
+}
+
+// True if a complete line can be read.
+QTF_API int qtf_qiodevice_canReadLine(void *self) { return qtf_bool(as<QIODevice>(self)->canReadLine()); }
+
+// The next line, without its line break (at the end, what is left). For a QProcess, check `canReadLine()` first.
+QTF_API char *qtf_qiodevice_readLine(void *self, int *len) {
+    return qtf_bytes(qtf_read_line(as<QIODevice>(self)), len);
+}
+
+// Write the bytes of `data` as they are; returns the number written (or queued, for a QProcess), or -1 on an error.
+QTF_API long long qtf_qiodevice_writeBytes(void *self, const char *data, int data_len) {
+    return static_cast<long long>(as<QIODevice>(self)->write(data, data_len));
+}
+
+// Write only the first `size` bytes of `data` (all of them if negative).
+QTF_API long long qtf_qiodevice_writeCount(void *self, const char *data, int data_len, long long size) {
+    return static_cast<long long>(as<QIODevice>(self)->write(data, size < 0 ? data_len : std::min<long long>(size, data_len)));
+}
+
+// Write the `size` bytes at address `data`, e.g. `c_loc(values)` of a Fortran array.
+QTF_API long long qtf_qiodevice_writePointer(void *self, void *data, long long size) {
+    return static_cast<long long>(as<QIODevice>(self)->write(static_cast<const char *>(data), qint64(size)));
+}
+
+// Write a byte array.
+QTF_API long long qtf_qiodevice_writeByteArray(void *self, void *data) {
+    return static_cast<long long>(as<QIODevice>(self)->write(*as<QByteArray>(data)));
+}
+
+// Write an array of doubles as raw bytes (native byte order); returns the number of bytes written, or -1.
+QTF_API long long qtf_qiodevice_writeDoubles(void *self, const double *values, int n) {
+    return static_cast<long long>(as<QIODevice>(self)->write(reinterpret_cast<const char *>(values), qint64(n) * qint64(sizeof(double))));
+}
+
+// Write an array of (32-bit) integers as raw bytes (native byte order); returns the number of bytes written, or -1.
+QTF_API long long qtf_qiodevice_writeInts(void *self, const int *values, int n) {
+    return static_cast<long long>(as<QIODevice>(self)->write(reinterpret_cast<const char *>(values), qint64(n) * qint64(sizeof(int))));
+}
+
+// The last error, as text.
+QTF_API char *qtf_qiodevice_errorString(void *self, int *len) {
+    return qtf_to_c(as<QIODevice>(self)->errorString(), len);
+}
+
+// ---------------------------------------------------------------------------
+// QFile
+
+// The file `fileName` (not opened yet, and it need not exist).
+QTF_API void *qtf_qfile_new(const char *fileName, int fileName_len, void *parent) {
+    return new QFile(qtf_qstring(fileName, fileName_len), as<QObject>(parent));
+}
+
+// Use the open file descriptor `fd` (e.g. a pipe or a pseudo-terminal; 0, 1, 2: standard input, output, error). `close` leaves it open (QFileDevice_DontCloseHandle, the default) or closes it (QFileDevice_AutoCloseHandle).
+QTF_API int qtf_qfile_openDescriptor(void *self, int fd, int mode, int handleFlags) {
+    return qtf_bool(as<QFile>(self)->open(fd, QIODevice::OpenMode(QIODevice::OpenMode(mode)), QFileDevice::FileHandleFlags(handleFlags)));
+}
+
+// The name of the file ('' for a file descriptor).
+QTF_API char *qtf_qfile_fileName(void *self, int *len) { return qtf_to_c(as<QFile>(self)->fileName(), len); }
+
+// Change the file (before `open`).
+QTF_API void qtf_qfile_setFileName(void *self, const char *name, int name_len) {
+    as<QFile>(self)->setFileName(qtf_qstring(name, name_len));
+}
+
+// True if the file exists.
+QTF_API int qtf_qfile_exists(void *self) { return qtf_bool(as<QFile>(self)->exists()); }
+
+// Delete the file on disk (closing it first); false on an error.
+QTF_API int qtf_qfile_remove(void *self) { return qtf_bool(as<QFile>(self)->remove()); }
+
+// Hand buffered writes to the system now; false on an error.
+QTF_API int qtf_qfile_flush(void *self) { return qtf_bool(as<QFile>(self)->flush()); }
+
+// The file descriptor of the open file (-1 if not open).
+QTF_API int qtf_qfile_handle(void *self) { return as<QFile>(self)->handle(); }
+
+// ---------------------------------------------------------------------------
+// QBuffer
+
+// An empty buffer.
+QTF_API void *qtf_qbuffer_new(void *parent) { return new QBuffer(as<QObject>(parent)); }
+
+// A buffer holding a copy of the bytes of `data` (not opened yet).
+QTF_API void *qtf_qbuffer_fromBytes(const char *data, int data_len, void *parent) {
+    return qtf_buffer(QByteArray(data, data_len), as<QObject>(parent));
+}
+
+// A buffer holding a byte array's bytes: not copied until one of them is written to, so QByteArray_fromRawData lets a QBuffer read a Fortran array in place.
+QTF_API void *qtf_qbuffer_fromByteArray(void *data, void *parent) {
+    return qtf_buffer(*as<QByteArray>(data), as<QObject>(parent));
+}
+
+// A copy of the bytes held.
+QTF_API char *qtf_qbuffer_data(void *self, int *len) { return qtf_bytes(as<QBuffer>(self)->data(), len); }
+
+// Hold a copy of the bytes of `data` (the buffer must be closed).
+QTF_API void qtf_qbuffer_setDataBytes(void *self, const char *data, int data_len) {
+    as<QBuffer>(self)->setData(QByteArray(data, data_len));
+}
+
+// Hold a byte array's bytes (not copied until one of them is written to).
+QTF_API void qtf_qbuffer_setDataByteArray(void *self, void *data) {
+    as<QBuffer>(self)->setData(*as<QByteArray>(data));
+}
+
+// The bytes held as a byte array, without copying them (delete it when done).
+QTF_API void *qtf_qbuffer_buffer(void *self) { return new QByteArray(as<QBuffer>(self)->data()); }
+
+// ---------------------------------------------------------------------------
 // QProcessEnvironment
 
 // Release an environment.
@@ -422,27 +680,6 @@ QTF_API void *qtf_qprocessenvironment_copy(void *self) {
 
 // ---------------------------------------------------------------------------
 // QProcess
-
-// All standard output read so far, as bytes.
-QTF_API char *qtf_qprocess_readAllStandardOutput(void *self, int *len) {
-    return qtf_bytes(as<QProcess>(self)->readAllStandardOutput(), len);
-}
-
-// All standard error output read so far, as bytes.
-QTF_API char *qtf_qprocess_readAllStandardError(void *self, int *len) {
-    return qtf_bytes(as<QProcess>(self)->readAllStandardError(), len);
-}
-
-// Everything available in the current read channel, as bytes.
-QTF_API char *qtf_qprocess_readAll(void *self, int *len) { return qtf_bytes(as<QProcess>(self)->readAll(), len); }
-
-// One line from the current read channel, without its line break ("\n" or "\r\n").
-QTF_API char *qtf_qprocess_readLine(void *self, int *len) {
-    QByteArray line = as<QProcess>(self)->readLine();
-    if (line.endsWith('\n')) line.chop(1);
-    if (line.endsWith('\r')) line.chop(1);
-    return qtf_bytes(line, len);
-}
 
 // A process object (nothing runs until `start`).
 QTF_API void *qtf_qprocess_new(void *parent) { return new QProcess(as<QObject>(parent)); }
@@ -517,19 +754,18 @@ QTF_API void qtf_qprocess_kill(void *self) { as<QProcess>(self)->kill(); }
 // Kill the program if it is running and close all channels.
 QTF_API void qtf_qprocess_close(void *self) { as<QProcess>(self)->close(); }
 
-// Send `data` (bytes, as they are) to the program's standard input; returns the number of bytes queued, or -1 on error. Add a newline for line-oriented programs.
-QTF_API int qtf_qprocess_write(void *self, const char *data, int data_len) {
-    return int(as<QProcess>(self)->write(data, data_len));
+// The standard output received since the last read (bytes, as the program wrote them).
+QTF_API char *qtf_qprocess_readAllStandardOutput(void *self, int *len) {
+    return qtf_bytes(as<QProcess>(self)->readAllStandardOutput(), len);
+}
+
+// The standard error output received since the last read.
+QTF_API char *qtf_qprocess_readAllStandardError(void *self, int *len) {
+    return qtf_bytes(as<QProcess>(self)->readAllStandardError(), len);
 }
 
 // Close the program's standard input (once queued data is written), so it sees the end of its input.
 QTF_API void qtf_qprocess_closeWriteChannel(void *self) { as<QProcess>(self)->closeWriteChannel(); }
-
-// True if a complete line can be read from the current read channel.
-QTF_API int qtf_qprocess_canReadLine(void *self) { return qtf_bool(as<QProcess>(self)->canReadLine()); }
-
-// The number of bytes waiting in the current read channel.
-QTF_API int qtf_qprocess_bytesAvailable(void *self) { return int(as<QProcess>(self)->bytesAvailable()); }
 
 // The channel `readAll`, `readLine` and `readyRead` use: QProcess_StandardOutput (default) or QProcess_StandardError.
 QTF_API void qtf_qprocess_setReadChannel(void *self, int channel) {
@@ -584,6 +820,14 @@ QTF_API void *qtf_qprocess_processEnvironment(void *self) {
     return new QProcessEnvironment(as<QProcess>(self)->processEnvironment());
 }
 
+// How the program is started on Unix: QProcess_UnixProcessFlag_* combined with `ior`, e.g. _CreateNewSession (Qt 6.7 or later; a session of its own, detached from the terminal) or _CloseFileDescriptors (all from `lowestFileDescriptorToClose` on, at least 3). Set it before `start`. Does nothing on Windows, or with Qt before 6.6.
+QTF_API void qtf_qprocess_setUnixProcessParameters(void *self, int flags, int lowestFileDescriptorToClose) {
+    qtf_set_unix_parameters(as<QProcess>(self), flags, lowestFileDescriptorToClose);
+}
+
+// The flags set with `setUnixProcessParameters` (0 on Windows).
+QTF_API int qtf_qprocess_unixProcessFlags(void *self) { return qtf_unix_flags(as<QProcess>(self)); }
+
 // QProcess_NotRunning, QProcess_Starting or QProcess_Running.
 QTF_API int qtf_qprocess_state(void *self) { return int(as<QProcess>(self)->state()); }
 
@@ -595,11 +839,6 @@ QTF_API int qtf_qprocess_exitStatus(void *self) { return int(as<QProcess>(self)-
 
 // The last error (QProcess_UnknownError if none).
 QTF_API int qtf_qprocess_error(void *self) { return int(as<QProcess>(self)->error()); }
-
-// A description of the last error.
-QTF_API char *qtf_qprocess_errorString(void *self, int *len) {
-    return qtf_to_c(as<QProcess>(self)->errorString(), len);
-}
 
 // The program's process id (0 if it is not running).
 QTF_API long long qtf_qprocess_processId(void *self) {
@@ -767,24 +1006,9 @@ QTF_API void *qtf_qsavefile_new(const char *fileName, int fileName_len, void *pa
     return new QSaveFile(qtf_qstring(fileName, fileName_len), as<QObject>(parent));
 }
 
-// Open for writing (QIODevice_WriteOnly; add QIODevice_Text for platform line endings); false on error (see errorString).
-QTF_API int qtf_qsavefile_open(void *self, int mode) {
-    return qtf_bool(as<QSaveFile>(self)->open(QIODevice::OpenMode(QIODevice::OpenMode(mode))));
-}
-
-// Write the bytes of `data` as they are (binary safe), or only its first `size` bytes; returns the number written, or -1 on error.
-QTF_API long long qtf_qsavefile_write(void *self, const char *data, int data_len, int size) {
-    return static_cast<long long>(static_cast<long long>(as<QSaveFile>(self)->write(data, size < 0 ? data_len : std::min(size, data_len))));
-}
-
-// Write an array of doubles as raw bytes (native byte order); returns the number of bytes written, or -1.
-QTF_API long long qtf_qsavefile_writeDoubles(void *self, const double *values, int n) {
-    return static_cast<long long>(static_cast<long long>(as<QSaveFile>(self)->write(reinterpret_cast<const char *>(values), qint64(n) * qint64(sizeof(double)))));
-}
-
-// Write an array of (32-bit) integers as raw bytes (native byte order); returns the number of bytes written, or -1.
-QTF_API long long qtf_qsavefile_writeInts(void *self, const int *values, int n) {
-    return static_cast<long long>(static_cast<long long>(as<QSaveFile>(self)->write(reinterpret_cast<const char *>(values), qint64(n) * qint64(sizeof(int)))));
+// Open for writing; false on error (see errorString). `open(ior(QIODevice_WriteOnly, QIODevice_Text))` writes platform line endings.
+QTF_API int qtf_qsavefile_openDefault(void *self) {
+    return qtf_bool(as<QSaveFile>(self)->open(QIODevice::WriteOnly));
 }
 
 // Close the file and replace the target with it; false if any write failed (the target is unchanged).
@@ -803,14 +1027,6 @@ QTF_API void qtf_qsavefile_setFileName(void *self, const char *name, int name_le
     as<QSaveFile>(self)->setFileName(qtf_qstring(name, name_len));
 }
 
-// True between `open` and `commit`.
-QTF_API int qtf_qsavefile_isOpen(void *self) { return qtf_bool(as<QSaveFile>(self)->isOpen()); }
-
-// The last error, as text.
-QTF_API char *qtf_qsavefile_errorString(void *self, int *len) {
-    return qtf_to_c(as<QSaveFile>(self)->errorString(), len);
-}
-
 // Write in place when a temporary file cannot be created in the directory (not atomic; default off).
 QTF_API void qtf_qsavefile_setDirectWriteFallback(void *self, int enabled) {
     as<QSaveFile>(self)->setDirectWriteFallback((enabled != 0));
@@ -821,6 +1037,22 @@ QTF_API void qtf_qsavefile_setDirectWriteFallback(void *self, int enabled) {
 
 // Delete a JSON value handle.
 QTF_API void qtf_qjsonvalue_delete(void *self) { delete as<QJsonValue>(self); }
+
+// Parse JSON text holding any value; `error` and `offset` say what failed and where (offset -1: nothing).
+QTF_API void *qtf_qjsonvalue_fromJson(const char *text, int text_len, int *error, int *offset) {
+    QJsonParseError e;
+    QJsonValue *v = qtf_json_value(QByteArray(text, text_len), &e);
+    *error = int(e.error);
+    *offset = e.error == QJsonParseError::NoError ? -1 : int(e.offset);
+    return v;
+}
+
+// The message for a QJsonParseError code.
+QTF_API char *qtf_json_errorString(int error, int *len) {
+    QJsonParseError e;
+    e.error = QJsonParseError::ParseError(error);
+    return qtf_to_c(error == QJsonParseError::NoError ? QString() : e.errorString(), len);
+}
 
 // A JSON null.
 QTF_API void *qtf_qjsonvalue_new(void) { return new QJsonValue(); }
@@ -1242,9 +1474,6 @@ QTF_API void qtf_qnetworkrequest_setFollowRedirects(void *self, int follow) {
 // ---------------------------------------------------------------------------
 // QNetworkReply
 
-// The body received so far (bytes, as they came).
-QTF_API char *qtf_qnetworkreply_readAll(void *self, int *len) { return qtf_bytes(as<QNetworkReply>(self)->readAll(), len); }
-
 // Run the event loop until the reply finishes (slots keep running) or `msecs` pass (< 0: no limit); true if finished.
 QTF_API int qtf_qnetworkreply_waitForFinished(void *self, int msecs) {
     return qtf_bool(qtf_wait_reply(as<QNetworkReply>(self), msecs));
@@ -1260,11 +1489,6 @@ QTF_API int qtf_qnetworkreply_isRunning(void *self) { return qtf_bool(as<QNetwor
 
 // QNetworkReply_NoError, or what went wrong (QNetworkReply_* codes; for HTTP errors also see `statusCode`).
 QTF_API int qtf_qnetworkreply_error(void *self) { return int(as<QNetworkReply>(self)->error()); }
-
-// The error, as text.
-QTF_API char *qtf_qnetworkreply_errorString(void *self, int *len) {
-    return qtf_to_c(as<QNetworkReply>(self)->errorString(), len);
-}
 
 // Stop now (error QNetworkReply_OperationCanceledError).
 QTF_API void qtf_qnetworkreply_abort(void *self) { as<QNetworkReply>(self)->abort(); }
@@ -1302,11 +1526,6 @@ QTF_API char *qtf_qnetworkreply_rawHeaderNames(void *self, int *len) {
 // The Content-Type ('' if unknown).
 QTF_API char *qtf_qnetworkreply_contentType(void *self, int *len) {
     return qtf_to_c(as<QNetworkReply>(self)->header(QNetworkRequest::ContentTypeHeader).toString(), len);
-}
-
-// Bytes received and not yet read.
-QTF_API long long qtf_qnetworkreply_bytesAvailable(void *self) {
-    return static_cast<long long>(static_cast<long long>(as<QNetworkReply>(self)->bytesAvailable()));
 }
 
 // ---------------------------------------------------------------------------
@@ -1350,6 +1569,57 @@ QTF_API void *qtf_qnetworkaccessmanager_sendCustomRequest(void *self, void *requ
 // The default transfer timeout of its requests (0: none).
 QTF_API void qtf_qnetworkaccessmanager_setTransferTimeout(void *self, int msecs) {
     as<QNetworkAccessManager>(self)->setTransferTimeout(std::chrono::milliseconds(msecs));
+}
+
+// ---------------------------------------------------------------------------
+// QLocale
+
+// Release a locale.
+QTF_API void qtf_qlocale_delete(void *self) { delete as<QLocale>(self); }
+
+// The application's default locale.
+QTF_API void *qtf_qlocale_new(void) { return new QLocale(); }
+
+// The locale `name`, e.g. 'en_US' or 'de_DE' (the C locale if it is unknown).
+QTF_API void *qtf_qlocale_fromName(const char *name, int name_len) {
+    return new QLocale(qtf_qstring(name, name_len));
+}
+
+// The C locale (English, '.' as the decimal point, no digit grouping); delete it when done.
+QTF_API void *qtf_qlocale_c(void) { return new QLocale(QLocale::c()); }
+
+// The system's locale; delete it when done.
+QTF_API void *qtf_qlocale_system(void) { return new QLocale(QLocale::system()); }
+
+// The name, e.g. 'de_DE' ('C' for the C locale).
+QTF_API char *qtf_qlocale_name(void *self, int *len) { return qtf_to_c(as<QLocale>(self)->name(), len); }
+
+// The decimal point, e.g. '.' or ','.
+QTF_API char *qtf_qlocale_decimalPoint(void *self, int *len) {
+    return qtf_to_c(QString(as<QLocale>(self)->decimalPoint()), len);
+}
+
+// The digit zero: '0', or in some scripts another character (UTF-8), which the other digits follow.
+QTF_API char *qtf_qlocale_zeroDigit(void *self, int *len) {
+    return qtf_to_c(QString(as<QLocale>(self)->zeroDigit()), len);
+}
+
+// The separator of digit groups (thousands), e.g. ',', '.' or a no-break space.
+QTF_API char *qtf_qlocale_groupSeparator(void *self, int *len) {
+    return qtf_to_c(QString(as<QLocale>(self)->groupSeparator()), len);
+}
+
+// A number as this locale writes it: format 'f' (`precision` decimals), 'e' (scientific) or 'g' (the shorter one, `precision` significant digits).
+QTF_API char *qtf_qlocale_toString(void *self, double value, const char *format, int format_len, int precision, int *len) {
+    return qtf_to_c(as<QLocale>(self)->toString(value, qtf_qstring(format, format_len).isEmpty() ? 'g' : qtf_qstring(format, format_len).at(0).toLatin1(), precision), len);
+}
+
+// Read a number written in this locale (0 and `ok` false if it is not one).
+QTF_API double qtf_qlocale_toDouble(void *self, const char *text, int text_len, int *ok) {
+    bool ok_b = false;
+    const auto r_ = as<QLocale>(self)->toDouble(qtf_qstring(text, text_len), &ok_b);
+    if (ok) *ok = ok_b ? 1 : 0;
+    return r_;
 }
 
 // ---------------------------------------------------------------------------
@@ -1410,6 +1680,46 @@ QTF_API int qtf_QDir_isDir(const char *path, int path_len) {
     return qtf_bool(QFileInfo(qtf_qstring(path, path_len)).isDir());
 }
 
+// `path` with `/` as the separator, as Qt uses everywhere (replaces `\` on Windows; unchanged elsewhere).
+QTF_API char *qtf_QDir_fromNativeSeparators(const char *path, int path_len, int *len) {
+    return qtf_to_c(QDir::fromNativeSeparators(qtf_qstring(path, path_len)), len);
+}
+
+// `path` with the platform's separator, e.g. to show it to the user (`\` on Windows; unchanged elsewhere).
+QTF_API char *qtf_QDir_toNativeSeparators(const char *path, int path_len, int *len) {
+    return qtf_to_c(QDir::toNativeSeparators(qtf_qstring(path, path_len)), len);
+}
+
+// True if `path` is a file (or a link to one), not a directory; false if it does not exist.
+QTF_API int qtf_QFileInfo_isFile(const char *path, int path_len) {
+    return qtf_bool(QFileInfo(qtf_qstring(path, path_len)).isFile());
+}
+
+// The absolute path without symbolic links, `.` or `..` ('' if the file does not exist), e.g. to tell whether two paths are the same file.
+QTF_API char *qtf_QFileInfo_canonicalFilePath(const char *path, int path_len, int *len) {
+    return qtf_to_c(QFileInfo(qtf_qstring(path, path_len)).canonicalFilePath(), len);
+}
+
+// The full path of a program: searched on the PATH, or in the given directories only (`paths`). '' if it is not found.
+QTF_API char *qtf_QStandardPaths_findExecutableOnPath(const char *name, int name_len, int *len) {
+    return qtf_to_c(QStandardPaths::findExecutable(qtf_qstring(name, name_len)), len);
+}
+
+// The full path of a program in one of the directories `paths` ('' if it is not found; an empty list searches the PATH).
+QTF_API char *qtf_QStandardPaths_findExecutableIn(const char *name, int name_len, const char *paths, int paths_len, int n, int *len) {
+    return qtf_to_c(QStandardPaths::findExecutable(qtf_qstring(name, name_len), qtf_qstringlist(paths, paths_len, n)), len);
+}
+
+// Set an environment variable of this program (and of programs it starts later); true on success. Not safe while other threads read the environment.
+QTF_API int qtf_qputenv(const char *name, int name_len, const char *value, int value_len) {
+    return qtf_bool(qputenv(qtf_qstring(name, name_len).toUtf8().constData(), qtf_qstring(value, value_len).toLocal8Bit()));
+}
+
+// Remove an environment variable of this program; true on success.
+QTF_API int qtf_qunsetenv(const char *name, int name_len) {
+    return qtf_bool(qunsetenv(qtf_qstring(name, name_len).toUtf8().constData()));
+}
+
 // ---------------------------------------------------------------------------
 // signal connectors
 
@@ -1419,6 +1729,9 @@ static const bool qtf_core_classes_registered = [] {
     });
     qtf_register_connector(QTF_SIG_QTHREAD_FINISHED, [](void *s, const qtf_slot &ref) {
         return qtf_track(ref, QObject::connect(as<QThread>(s), &QThread::finished, as<QThread>(s), [ref]() { qtf_emit(ref); }));
+    });
+    qtf_register_connector(QTF_SIG_QIODEVICE_READYREAD, [](void *s, const qtf_slot &ref) {
+        return qtf_track(ref, QObject::connect(as<QIODevice>(s), &QIODevice::readyRead, as<QIODevice>(s), [ref]() { qtf_emit(ref); }));
     });
     qtf_register_connector(QTF_SIG_QPROCESS_STARTED, [](void *s, const qtf_slot &ref) {
         return qtf_track(ref, QObject::connect(as<QProcess>(s), &QProcess::started, as<QProcess>(s), [ref]() { qtf_emit(ref); }));
@@ -1438,9 +1751,6 @@ static const bool qtf_core_classes_registered = [] {
     qtf_register_connector(QTF_SIG_QPROCESS_READYREADSTANDARDERROR, [](void *s, const qtf_slot &ref) {
         return qtf_track(ref, QObject::connect(as<QProcess>(s), &QProcess::readyReadStandardError, as<QProcess>(s), [ref]() { qtf_emit(ref); }));
     });
-    qtf_register_connector(QTF_SIG_QPROCESS_READYREAD, [](void *s, const qtf_slot &ref) {
-        return qtf_track(ref, QObject::connect(as<QProcess>(s), &QProcess::readyRead, as<QProcess>(s), [ref]() { qtf_emit(ref); }));
-    });
     qtf_register_connector(QTF_SIG_QFILESYSTEMWATCHER_FILECHANGED, [](void *s, const qtf_slot &ref) {
         return qtf_track(ref, QObject::connect(as<QFileSystemWatcher>(s), &QFileSystemWatcher::fileChanged, as<QFileSystemWatcher>(s), [ref](const QString &v) { qtf_emit(ref, v); }));
     });
@@ -1453,9 +1763,6 @@ static const bool qtf_core_classes_registered = [] {
     qtf_register_connector(QTF_SIG_QWINEVENTNOTIFIER_ACTIVATED, connect_win_notifier);
     qtf_register_connector(QTF_SIG_QNETWORKREPLY_FINISHED, [](void *s, const qtf_slot &ref) {
         return qtf_track(ref, QObject::connect(as<QNetworkReply>(s), &QNetworkReply::finished, as<QNetworkReply>(s), [ref]() { qtf_emit(ref); }));
-    });
-    qtf_register_connector(QTF_SIG_QNETWORKREPLY_READYREAD, [](void *s, const qtf_slot &ref) {
-        return qtf_track(ref, QObject::connect(as<QNetworkReply>(s), &QNetworkReply::readyRead, as<QNetworkReply>(s), [ref]() { qtf_emit(ref); }));
     });
     qtf_register_connector(QTF_SIG_QNETWORKREPLY_ERROROCCURRED, [](void *s, const qtf_slot &ref) {
         return qtf_track(ref, QObject::connect(as<QNetworkReply>(s), &QNetworkReply::errorOccurred, as<QNetworkReply>(s), [ref](QNetworkReply::NetworkError e) { qtf_emit_int(ref, int(e)); }));

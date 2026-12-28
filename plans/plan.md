@@ -556,6 +556,28 @@ spec-only work now; items marked *(design)* need new machinery.
     `readAll`, progress as int2 clamped to the int range, and
     `waitForFinished`, a local event loop). Tests: test_widget_options,
     test_json_network (file: and data: URLs, so no network is needed).
+  - **Done (issue #4, more APIs requested for ForCAD Studio):**
+    Core: `QIODevice` as a real base class of `QFile`, `QBuffer`, `QSaveFile`,
+    `QProcess` and `QNetworkReply` (so `write` and `bytesAvailable` give
+    `integer(c_long_long)` for all of them; QSaveFile keeps its no-argument
+    `open`). Bytes travel as character strings, or to and from a `c_ptr`.
+    `QFile%open` also takes a file descriptor and `QFileDevice_*Handle`
+    flags. `QByteArray` (a handle; `fromRawData` doesn't copy), `QLocale` (a
+    handle), `QJsonValue_fromJson` with `QJsonParseError` (Qt < 6.9: the text
+    is parsed as the element of an array, and the error code or offset can
+    differ from Qt 6.9's), path helpers, `qputenv`/`qunsetenv`,
+    `QProcess%setUnixProcessParameters` (does nothing on Windows and Qt < 6.6).
+    Gui: `QImage%pixels` (a 2D pointer to the image's memory), images on a
+    `c_ptr` buffer, formats, `save` to a device, `QImageReader`,
+    `QTextDocument%setMarkdown`, `QWindow%startSystemMove`/`startSystemResize`.
+    Widgets: `QModelIndex` (a value type: row, column, internal id, model),
+    `QItemSelection` (a handle), `QItemSelectionModel`,
+    `QTreeView%nodeIndex`, cell widgets and persistent editors,
+    `QDoubleSpinBox%textFromValue` (a `QtfDoubleSpinBox` in C++: a slot
+    changes the text, the value keeps its precision), `windowHandle`,
+    `locale`. Tests: test_devices, test_image_access, test_selection.
+    Untested: system moves and resizes really happening (they need a window
+    manager and the mouse).
   - **Done:** `QSocketNotifier` (a descriptor as `int`; `activated` gives
     it; `notifierType`, since `type` is awkward as a Fortran binding name)
     and `QWinEventNotifier` (handles as int64). QWinEventNotifier exists only
@@ -662,6 +684,11 @@ Generator features added for the widgets: `strings` arguments (character array
 results through per-field `out` templates (`QColor`, `QDate`, `QTime`),
 value-type arguments with defaults, and `custom` signals (`fortran_type` plus
 a C++ `lambda`/`emit`, with the sender as `s`).
+
+Added for issue #4: `anyint` (a default or 64-bit integer, through a generic),
+`bytes` (raw bytes in a character string), `ptr` (`type(c_ptr)`), arrays of
+value types (`QType[]`), int64 and object-handle fields in value types, and
+generic interfaces for static methods and free functions.
 
 ### Other Qt modules
 - **Available in the env, not bound:** QtSvg (SVG export and icons),

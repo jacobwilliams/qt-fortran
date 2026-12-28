@@ -7,8 +7,10 @@ module qt_widgets
 
     use iso_c_binding
     use qt_c_util
+    use qt_c_core, only: qtf_free
     use qt_c_widgets
     use qt_core
+    use qt_core_classes
     use qt_gui_types
     use qt_gui
     use qt_geometry
@@ -26,6 +28,19 @@ module qt_widgets
     integer(c_int), parameter, public :: Qt_BackgroundRole = 8
     integer(c_int), parameter, public :: Qt_ForegroundRole = 9
     integer(c_int), parameter, public :: Qt_CheckStateRole = 10
+
+    ! QItemSelectionModel::SelectionFlag (combine with ior, e.g. ior(QItemSelectionModel_ClearAndSelect, QItemSelectionModel_Rows))
+    integer(c_int), parameter, public :: QItemSelectionModel_NoUpdate = 0
+    integer(c_int), parameter, public :: QItemSelectionModel_Clear = 1
+    integer(c_int), parameter, public :: QItemSelectionModel_Select = 2
+    integer(c_int), parameter, public :: QItemSelectionModel_Deselect = 4
+    integer(c_int), parameter, public :: QItemSelectionModel_Toggle = 8
+    integer(c_int), parameter, public :: QItemSelectionModel_Current = 16
+    integer(c_int), parameter, public :: QItemSelectionModel_Rows = 32
+    integer(c_int), parameter, public :: QItemSelectionModel_Columns = 64
+    integer(c_int), parameter, public :: QItemSelectionModel_SelectCurrent = 18
+    integer(c_int), parameter, public :: QItemSelectionModel_ToggleCurrent = 24
+    integer(c_int), parameter, public :: QItemSelectionModel_ClearAndSelect = 3
 
     ! QListView::ViewMode, Flow, ResizeMode and Movement
     integer(c_int), parameter, public :: QListView_ListMode = 0
@@ -422,6 +437,12 @@ module qt_widgets
         procedure :: connect => qsignalfilterrow_connect
     end type QSignalFilterRow
 
+    !> The text a QDoubleSpinBox shows for a value: slots get (value, text) and may change `text`.
+    type, extends(QtfSignal), public :: QSignalTextFromValue
+    contains
+        procedure :: connect => qsignaltextfromvalue_connect
+    end type QSignalTextFromValue
+
     public :: QFontDialog_getFont
 
     !> The application object. Create exactly one, before any widget, with
@@ -517,6 +538,9 @@ module qt_widgets
         procedure :: acceptDrops => qwidget_acceptDrops
         procedure :: screen => qwidget_screen
         procedure :: devicePixelRatio => qwidget_devicePixelRatio
+        procedure :: windowHandle => qwidget_windowHandle
+        procedure :: locale => qwidget_locale
+        procedure :: setLocale => qwidget_setLocale
         procedure :: showMaximized => qwidget_showMaximized
         procedure :: showMinimized => qwidget_showMinimized
         procedure :: showNormal => qwidget_showNormal
@@ -730,8 +754,24 @@ module qt_widgets
     end interface QSpinBox
 
     !> Spin box for real values (`real(c_double)`, i.e. real64).
+    !>
+    !> To format the number yourself, connect a slot to `textFromValue`; the value
+    !> keeps its precision (`setDecimals`), whatever is shown:
+    !>
+    !>     subroutine short_text(value, text, data)      ! '1.5' instead of '1.500000'
+    !>         real(c_double), intent(in) :: value
+    !>         character(len=:), allocatable, intent(inout) :: text
+    !>         class(*), intent(inout), optional :: data
+    !>         do while (index(text, '.') > 0 .and. scan(text(len(text):), '0.') > 0)
+    !>             text = text(:len(text) - 1)
+    !>         end do
+    !>     end subroutine short_text
+    !>
+    !> The user can then type any number in the widget's locale or with a '.' as the
+    !> decimal point, in scientific notation too.
     type, extends(QWidget), public :: QDoubleSpinBox
         type(QSignalDouble) :: valueChanged   !! The value changed.
+        type(QSignalTextFromValue) :: textFromValue   !! Make the text shown for a value: slots get (value, text), with Qt's text (without prefix and suffix), and may change `text`. The value does not change. Slots are called often: keep them simple.
     contains
         procedure :: attach => qdoublespinbox_attach
         procedure :: setRange => qdoublespinbox_setRange
@@ -745,6 +785,8 @@ module qt_widgets
         procedure :: decimals => qdoublespinbox_decimals
         procedure :: setPrefix => qdoublespinbox_setPrefix
         procedure :: setSuffix => qdoublespinbox_setSuffix
+        procedure :: cleanText => qdoublespinbox_cleanText
+        procedure :: interpretText => qdoublespinbox_interpretText
     end type QDoubleSpinBox
     !> Constructor: `QDoubleSpinBox([parent])`.
     interface QDoubleSpinBox
@@ -1035,8 +1077,70 @@ module qt_widgets
     contains
         procedure :: rowCount => qabstractitemmodel_rowCount
         procedure :: columnCount => qabstractitemmodel_columnCount
+        procedure :: index => qabstractitemmodel_index
+        procedure :: parentIndex => qabstractitemmodel_parentIndex
+        procedure :: data => qabstractitemmodel_data
         procedure :: isDragSource => qabstractitemmodel_isDragSource
     end type QAbstractItemModel
+
+    !> Items of a model to select together: rectangles of cells, each from a top-left
+    !> to a bottom-right QModelIndex. Selecting many rows this way, with one call of
+    !> `selectionModel%select`, updates the view and emits `selectionChanged` only
+    !> once:
+    !>
+    !>     model = table%model()
+    !>     selection = QItemSelection()
+    !>     do i = 1, size(rows)
+    !>         call selection%select(model%index(rows(i)), model%index(rows(i)))
+    !>     end do
+    !>     sel = table%selectionModel()
+    !>     call sel%select(selection, ior(QItemSelectionModel_ClearAndSelect, QItemSelectionModel_Rows))
+    !>     call selection%delete()
+    type, public :: QItemSelection
+        type(c_ptr) :: ptr = c_null_ptr
+    contains
+        procedure :: select => qitemselection_select
+        procedure :: merge => qitemselection_merge
+        procedure :: contains => qitemselection_contains
+        procedure :: count => qitemselection_count
+        procedure :: isEmpty => qitemselection_isEmpty
+        procedure :: clear => qitemselection_clear
+        procedure :: indexes => qitemselection_indexes
+        procedure :: delete => qitemselection_delete
+    end type QItemSelection
+    !> Constructor: `QItemSelection()` or `QItemSelection(topLeft, bottomRight)`.
+    interface QItemSelection
+        module procedure :: qitemselection_new, qitemselection_fromRange
+    end interface QItemSelection
+
+    !> What is selected in a view, and its current item (`view%selectionModel()`).
+    !> `select` takes one item or a QItemSelection of many, and says with
+    !> QItemSelectionModel_* flags what to do: _Select, _Deselect, _Toggle or
+    !> _ClearAndSelect, with _Rows or _Columns to extend it to whole rows or columns.
+    type, extends(QObject), public :: QItemSelectionModel
+        type(QSignal) :: selectionChanged   !! The selection changed (see `selectedIndexes`, `selectedRows`).
+        type(QSignalInt4) :: currentChanged   !! The current item changed: (row, column, previousRow, previousColumn), -1 for none.
+    contains
+        procedure :: attach => qitemselectionmodel_attach
+        procedure, private :: qitemselectionmodel_selectItems, qitemselectionmodel_selectIndex
+        generic :: select => qitemselectionmodel_selectItems, qitemselectionmodel_selectIndex
+        procedure :: setCurrentIndex => qitemselectionmodel_setCurrentIndex
+        procedure :: currentIndex => qitemselectionmodel_currentIndex
+        procedure :: clearSelection => qitemselectionmodel_clearSelection
+        procedure, private :: qitemselectionmodel_clearAll
+        generic :: clear => qitemselectionmodel_clearAll
+        procedure :: hasSelection => qitemselectionmodel_hasSelection
+        procedure :: isSelected => qitemselectionmodel_isSelected
+        procedure :: isRowSelected => qitemselectionmodel_isRowSelected
+        procedure :: selection => qitemselectionmodel_selection
+        procedure :: selectedIndexes => qitemselectionmodel_selectedIndexes
+        procedure :: selectedRows => qitemselectionmodel_selectedRows
+        procedure :: model => qitemselectionmodel_model
+    end type QItemSelectionModel
+    !> Constructor: `QItemSelectionModel(model [, parent])`.
+    interface QItemSelectionModel
+        module procedure :: qitemselectionmodel_new
+    end interface QItemSelectionModel
 
     !> The cell being requested from a `dataRequested` slot (QtfTableModel,
     !> QtfListModel, QtfTreeModel): set its text, and optionally an icon, a check
@@ -1168,6 +1272,19 @@ module qt_widgets
     contains
         procedure :: attach => qabstractitemview_attach
         procedure :: setModel => qabstractitemview_setModel
+        procedure :: model => qabstractitemview_model
+        procedure :: selectionModel => qabstractitemview_selectionModel
+        procedure :: selectAll => qabstractitemview_selectAll
+        procedure :: currentIndex => qabstractitemview_currentIndex
+        procedure :: setCurrentIndex => qabstractitemview_setCurrentIndex
+        procedure :: indexWidget => qabstractitemview_indexWidget
+        procedure :: setIndexWidget => qabstractitemview_setIndexWidget
+        procedure, private :: qabstractitemview_openPersistentEditorAt
+        generic :: openPersistentEditor => qabstractitemview_openPersistentEditorAt
+        procedure, private :: qabstractitemview_closePersistentEditorAt
+        generic :: closePersistentEditor => qabstractitemview_closePersistentEditorAt
+        procedure, private :: qabstractitemview_isPersistentEditorOpenAt
+        generic :: isPersistentEditorOpen => qabstractitemview_isPersistentEditorOpenAt
         procedure :: setItemDelegate => qabstractitemview_setItemDelegate
         procedure :: setItemDelegateForColumn => qabstractitemview_setItemDelegateForColumn
         procedure :: edit => qabstractitemview_edit
@@ -1322,6 +1439,7 @@ module qt_widgets
         procedure :: expandNode => qtreeview_expandNode
         procedure :: collapseNode => qtreeview_collapseNode
         procedure :: isNodeExpanded => qtreeview_isNodeExpanded
+        procedure :: nodeIndex => qtreeview_nodeIndex
         procedure :: scrollToNode => qtreeview_scrollToNode
         procedure :: currentFilePath => qtreeview_currentFilePath
         procedure :: setCurrentFile => qtreeview_setCurrentFile
@@ -1581,6 +1699,15 @@ module qt_widgets
         procedure :: removeColumn => qtablewidget_removeColumn
         procedure :: setSortingEnabled => qtablewidget_setSortingEnabled
         procedure :: sortItems => qtablewidget_sortItems
+        procedure :: cellWidget => qtablewidget_cellWidget
+        procedure :: setCellWidget => qtablewidget_setCellWidget
+        procedure :: removeCellWidget => qtablewidget_removeCellWidget
+        procedure, private :: qtablewidget_openPersistentEditorItem
+        generic :: openPersistentEditor => qtablewidget_openPersistentEditorItem
+        procedure, private :: qtablewidget_closePersistentEditorItem
+        generic :: closePersistentEditor => qtablewidget_closePersistentEditorItem
+        procedure, private :: qtablewidget_isPersistentEditorOpenItem
+        generic :: isPersistentEditorOpen => qtablewidget_isPersistentEditorOpenItem
         procedure :: findData => qtablewidget_findData
     end type QTableWidget
     !> Constructor: `QTableWidget([rows, columns, parent])`.
@@ -1661,6 +1788,7 @@ module qt_widgets
         type(QSignalTreeItem) :: currentItemChanged   !! The current item changed: the new current item (may be null).
         type(QSignalTreeItem) :: itemExpanded   !! An item was expanded.
         type(QSignalTreeItem) :: itemCollapsed   !! An item was collapsed.
+        type(QSignal) :: itemSelectionChanged   !! The selection changed (see `selectedItems`).
     contains
         procedure :: attach => qtreewidget_attach
         procedure :: header => qtreewidget_header
@@ -1673,6 +1801,9 @@ module qt_widgets
         procedure :: topLevelItem => qtreewidget_topLevelItem
         procedure :: currentItem => qtreewidget_currentItem
         procedure :: setCurrentItem => qtreewidget_setCurrentItem
+        procedure :: selectedItems => qtreewidget_selectedItems
+        procedure :: indexFromItem => qtreewidget_indexFromItem
+        procedure :: itemFromIndex => qtreewidget_itemFromIndex
         procedure :: clear => qtreewidget_clear
         procedure :: expandAll => qtreewidget_expandAll
         procedure :: collapseAll => qtreewidget_collapseAll
@@ -1703,6 +1834,7 @@ module qt_widgets
         procedure :: toHtml => qtextedit_toHtml
         procedure :: setMarkdown => qtextedit_setMarkdown
         procedure :: toMarkdown => qtextedit_toMarkdown
+        procedure :: document => qtextedit_document
         procedure :: append => qtextedit_append
         procedure :: insertPlainText => qtextedit_insertPlainText
         procedure :: clear => qtextedit_clear
@@ -2584,6 +2716,15 @@ module qt_widgets
             type(QtfFilterRow), intent(in) :: row
             class(*), intent(inout), optional :: data
         end subroutine qt_slot_filter_row
+        !> Slot making the text a QDoubleSpinBox shows for `value` (QDoubleSpinBox%textFromValue).
+        !> `text` holds Qt's text (`decimals` digits, in the widget's locale); assign another to change it.
+        subroutine qt_slot_text_from_value(value, text, data)
+            import :: c_double
+            implicit none
+            real(c_double), intent(in) :: value
+            character(len=:), allocatable, intent(inout) :: text
+            class(*), intent(inout), optional :: data
+        end subroutine qt_slot_text_from_value
         !> Slot receiving a tree item.
         subroutine qt_slot_tree_item(item, data)
             import :: QTreeWidgetItem
@@ -2602,6 +2743,45 @@ module qt_widgets
     end interface
     public :: qt_slot_model_data, qt_slot_model_edit, qt_slot_tree_item, qt_slot_tree_item_int
     public :: qt_slot_paint_cell, qt_slot_mime_data, qt_slot_model_drop, qt_slot_filter_row
+    public :: qt_slot_text_from_value
+
+    !> Slot handler for QSignalTextFromValue.
+    type, extends(qt_slot_handler) :: text_from_value_handler
+        procedure(qt_slot_text_from_value), pointer, nopass :: f => null()
+    contains
+        procedure :: invoke => text_from_value_handler_invoke
+    end type text_from_value_handler
+
+    !> One item of a model, as `row()`, `column()` (0-based) and, in a tree, its
+    !> `parent()`. It is a plain value, so there is nothing to delete. Get one
+    !> from `model%index(row, column [, parent])`, `view%currentIndex()`,
+    !> `tree%indexFromItem(item)`, ... Use it right away: as in Qt, it is no
+    !> longer meaningful once rows are inserted, removed, sorted or filtered.
+    !> The default value is the invalid index (the root of a tree, or no item).
+    type, public :: QModelIndex
+        integer :: r = -1                      !! the row (use `row()`)
+        integer :: c = -1                      !! the column (use `column()`)
+        integer(c_long_long) :: id = 0         !! the model's own identification of the item
+        type(QAbstractItemModel) :: m          !! the model (use `model()`)
+    contains
+        procedure :: isValid => qmodelindex_isValid
+        procedure :: row => qmodelindex_row
+        procedure :: column => qmodelindex_column
+        procedure :: model => qmodelindex_model
+        procedure :: parent => qmodelindex_parent
+        procedure :: sibling => qmodelindex_sibling
+        procedure :: data => qmodelindex_data
+        procedure, private :: qmodelindex_eq, qmodelindex_ne
+        generic :: operator(==) => qmodelindex_eq
+        generic :: operator(/=) => qmodelindex_ne
+    end type QModelIndex
+
+    !> An index as the shim returns it in lists (mirrors `struct QtfIndexData`).
+    type, bind(C) :: qtf_index_data
+        integer(c_int) :: row, column
+        integer(c_long_long) :: id
+        type(c_ptr) :: model
+    end type qtf_index_data
 
     !> Slot handler for QSignalFilterRow.
     type, extends(qt_slot_handler) :: filter_row_handler
@@ -2666,6 +2846,7 @@ module qt_widgets
     public :: QApplication_activeModalWidget
     public :: QApplication_setAttribute
     public :: QApplication_testAttribute
+    public :: QApplication_startDragDistance
     public :: QApplication_setOrganizationName
     public :: QApplication_organizationName
     public :: QApplication_setOrganizationDomain
@@ -2746,6 +2927,12 @@ contains
         logical :: res
         res = qtf_logical(qtf_qapplication_testAttribute(int(attribute, c_int)))
     end function QApplication_testAttribute
+
+    !> How far the mouse must move with the button pressed (in pixels, `manhattanLength` of the distance) before a drag starts: compare it in a mouseMoveEvent slot before calling `drag%exec`.
+    function QApplication_startDragDistance() result(res)
+        integer :: res
+        res = qtf_qapplication_startDragDistance()
+    end function QApplication_startDragDistance
 
     !> Set the organization name (used by QSettings to find the settings).
     subroutine QApplication_setOrganizationName(name)
@@ -3317,6 +3504,27 @@ contains
         call res%attach(qtf_qwidget_createWindowContainer(qtf_live(window, 'QWidget%createWindowContainer'), &
                 qtf_ptr(parent)))
     end function QWidget_createWindowContainer
+
+    !> The native window of a top-level widget, e.g. for `startSystemMove`. A null handle (`isNull()`) before the window is first shown, and for widgets inside a window (use the window's).
+    function qwidget_windowHandle(self) result(res)
+        class(QWidget), intent(in) :: self
+        type(QWindow) :: res
+        call res%attach(qtf_qwidget_windowHandle(qtf_live(self, 'QWidget%windowHandle')))
+    end function qwidget_windowHandle
+
+    !> The locale the widget shows and reads numbers and dates with (delete it when done).
+    function qwidget_locale(self) result(res)
+        class(QWidget), intent(in) :: self
+        type(QLocale) :: res
+        res%ptr = qtf_qwidget_locale(qtf_live(self, 'QWidget%locale'))
+    end function qwidget_locale
+
+    !> Use `locale` (copied) for the widget and its children, e.g. `QLocale_c()` for a '.' as the decimal point everywhere.
+    subroutine qwidget_setLocale(self, locale)
+        class(QWidget), intent(in) :: self
+        class(QLocale), intent(in) :: locale
+        call qtf_qwidget_setLocale(qtf_live(self, 'QWidget%setLocale'), locale%ptr)
+    end subroutine qwidget_setLocale
 
     !> Show the window maximized.
     subroutine qwidget_showMaximized(self)
@@ -4266,6 +4474,7 @@ contains
         type(c_ptr), intent(in) :: ptr
         call self%QWidget%attach(ptr)
         self%valueChanged = QSignalDouble(ptr, QTF_SIG_QDOUBLESPINBOX_VALUECHANGED, self%serial)
+        self%textFromValue = QSignalTextFromValue(ptr, QTF_SIG_QDOUBLESPINBOX_TEXTFROMVALUE, self%serial)
     end subroutine qdoublespinbox_attach
 
     !> Create a spin box for real values (range 0..99.99).
@@ -4352,6 +4561,22 @@ contains
         character(len=*), intent(in) :: suffix
         call qtf_qdoublespinbox_setSuffix(qtf_live(self, 'QDoubleSpinBox%setSuffix'), suffix, len(suffix, c_int))
     end subroutine qdoublespinbox_setSuffix
+
+    !> The number as shown, without prefix and suffix.
+    function qdoublespinbox_cleanText(self) result(res)
+        class(QDoubleSpinBox), intent(in) :: self
+        character(len=:), allocatable :: res
+        integer(c_int) :: n_
+        type(c_ptr) :: p_
+        p_ = qtf_qdoublespinbox_cleanText(qtf_live(self, 'QDoubleSpinBox%cleanText'), n_)
+        res = qtf_take_string(p_, n_)
+    end function qdoublespinbox_cleanText
+
+    !> Take the text in the editor as the value now (as pressing Enter does).
+    subroutine qdoublespinbox_interpretText(self)
+        class(QDoubleSpinBox), intent(in) :: self
+        call qtf_qdoublespinbox_interpretText(qtf_live(self, 'QDoubleSpinBox%interpretText'))
+    end subroutine qdoublespinbox_interpretText
 
     !> Bind to a C++ QAbstractSlider and its signals.
     subroutine qabstractslider_attach(self, ptr)
@@ -5692,19 +5917,87 @@ contains
         res = qtf_take_string(p_, n_)
     end function QFileDialog_getExistingDirectory
 
-    !> Number of (top-level) rows.
-    function qabstractitemmodel_rowCount(self) result(res)
+    !> Number of rows under `parent` (default: top-level rows).
+    function qabstractitemmodel_rowCount(self, parent) result(res)
         class(QAbstractItemModel), intent(in) :: self
+        type(QModelIndex), intent(in), optional :: parent
         integer :: res
-        res = qtf_qabstractitemmodel_rowCount(qtf_live(self, 'QAbstractItemModel%rowCount'))
+        type(QModelIndex) :: parent_
+        parent_ = QModelIndex()
+        if (present(parent)) parent_ = parent
+        res = qtf_qabstractitemmodel_rowCount(qtf_live(self, 'QAbstractItemModel%rowCount'), int(parent_%r, c_int), &
+                int(parent_%c, c_int), parent_%id, qtf_ptr(parent_%m))
     end function qabstractitemmodel_rowCount
 
     !> Number of columns.
-    function qabstractitemmodel_columnCount(self) result(res)
+    function qabstractitemmodel_columnCount(self, parent) result(res)
         class(QAbstractItemModel), intent(in) :: self
+        type(QModelIndex), intent(in), optional :: parent
         integer :: res
-        res = qtf_qabstractitemmodel_columnCount(qtf_live(self, 'QAbstractItemModel%columnCount'))
+        type(QModelIndex) :: parent_
+        parent_ = QModelIndex()
+        if (present(parent)) parent_ = parent
+        res = qtf_qabstractitemmodel_columnCount(qtf_live(self, 'QAbstractItemModel%columnCount'), int(parent_%r, &
+                c_int), int(parent_%c, c_int), parent_%id, qtf_ptr(parent_%m))
     end function qabstractitemmodel_columnCount
+
+    !> The item at a row and column (0-based) under `parent` (default: top level); not valid if there is none.
+    function qabstractitemmodel_index(self, row, column, parent) result(res)
+        class(QAbstractItemModel), intent(in) :: self
+        integer, intent(in) :: row
+        integer, intent(in), optional :: column
+        type(QModelIndex), intent(in), optional :: parent
+        type(QModelIndex) :: res
+        integer(c_int) :: column_
+        type(QModelIndex) :: parent_
+        integer(c_int) :: r_r
+        integer(c_int) :: r_c
+        integer(c_long_long) :: r_id
+        type(c_ptr) :: r_m
+        column_ = 0
+        if (present(column)) column_ = int(column, c_int)
+        parent_ = QModelIndex()
+        if (present(parent)) parent_ = parent
+        call qtf_qabstractitemmodel_index(qtf_live(self, 'QAbstractItemModel%index'), int(row, c_int), column_, &
+                int(parent_%r, c_int), int(parent_%c, c_int), parent_%id, qtf_ptr(parent_%m), r_r, r_c, r_id, r_m)
+        res%r = int(r_r)
+        res%c = int(r_c)
+        res%id = r_id
+        call res%m%attach(r_m)
+    end function qabstractitemmodel_index
+
+    !> The parent of an item (Qt's QAbstractItemModel::parent(index); not valid for a top-level item).
+    function qabstractitemmodel_parentIndex(self, index) result(res)
+        class(QAbstractItemModel), intent(in) :: self
+        type(QModelIndex), intent(in) :: index
+        type(QModelIndex) :: res
+        integer(c_int) :: r_r
+        integer(c_int) :: r_c
+        integer(c_long_long) :: r_id
+        type(c_ptr) :: r_m
+        call qtf_qabstractitemmodel_parentIndex(qtf_live(self, 'QAbstractItemModel%parentIndex'), int(index%r, &
+                c_int), int(index%c, c_int), index%id, qtf_ptr(index%m), r_r, r_c, r_id, r_m)
+        res%r = int(r_r)
+        res%c = int(r_c)
+        res%id = r_id
+        call res%m%attach(r_m)
+    end function qabstractitemmodel_parentIndex
+
+    !> An item's data in a role, as text (default: the text shown).
+    function qabstractitemmodel_data(self, index, role) result(res)
+        class(QAbstractItemModel), intent(in) :: self
+        type(QModelIndex), intent(in) :: index
+        integer, intent(in), optional :: role
+        character(len=:), allocatable :: res
+        integer(c_int) :: role_
+        integer(c_int) :: n_
+        type(c_ptr) :: p_
+        role_ = Qt_DisplayRole
+        if (present(role)) role_ = int(role, c_int)
+        p_ = qtf_qabstractitemmodel_data(qtf_live(self, 'QAbstractItemModel%data'), int(index%r, c_int), int(index%c, &
+                c_int), index%id, qtf_ptr(index%m), role_, n_)
+        res = qtf_take_string(p_, n_)
+    end function qabstractitemmodel_data
 
     !> True if `data` holds items dragged from this model (a QtfTableModel, QtfListModel or QtfTreeModel; through a proxy, the source model): then `data%items()` are its rows or nodes.
     function qabstractitemmodel_isDragSource(self, data) result(res)
@@ -5714,6 +6007,225 @@ contains
         res = qtf_logical(qtf_qabstractitemmodel_isDragSource(qtf_live(self, 'QAbstractItemModel%isDragSource'), &
                 qtf_live(data, 'QAbstractItemModel%isDragSource')))
     end function qabstractitemmodel_isDragSource
+
+    !> An empty selection.
+    function qitemselection_new() result(res)
+        type(QItemSelection) :: res
+        res%ptr = qtf_qitemselection_new()
+    end function qitemselection_new
+
+    !> The rectangle of cells between two items (of one parent).
+    function qitemselection_fromRange(topLeft, bottomRight) result(res)
+        type(QModelIndex), intent(in) :: topLeft
+        type(QModelIndex), intent(in) :: bottomRight
+        type(QItemSelection) :: res
+        res%ptr = qtf_qitemselection_fromRange(int(topLeft%r, c_int), int(topLeft%c, c_int), topLeft%id, &
+                qtf_ptr(topLeft%m), int(bottomRight%r, c_int), int(bottomRight%c, c_int), bottomRight%id, &
+                        qtf_ptr(bottomRight%m))
+    end function qitemselection_fromRange
+
+    !> Add the rectangle of cells between two items (of one parent).
+    subroutine qitemselection_select(self, topLeft, bottomRight)
+        class(QItemSelection), intent(in) :: self
+        type(QModelIndex), intent(in) :: topLeft
+        type(QModelIndex), intent(in) :: bottomRight
+        call qtf_qitemselection_select(self%ptr, int(topLeft%r, c_int), int(topLeft%c, c_int), topLeft%id, &
+                qtf_ptr(topLeft%m), int(bottomRight%r, c_int), int(bottomRight%c, c_int), bottomRight%id, &
+                        qtf_ptr(bottomRight%m))
+    end subroutine qitemselection_select
+
+    !> Combine with another selection: QItemSelectionModel_Select, _Deselect or _Toggle its items.
+    subroutine qitemselection_merge(self, other, command)
+        class(QItemSelection), intent(in) :: self
+        class(QItemSelection), intent(in) :: other
+        integer, intent(in) :: command
+        call qtf_qitemselection_merge(self%ptr, other%ptr, int(command, c_int))
+    end subroutine qitemselection_merge
+
+    !> True if the item is in the selection.
+    function qitemselection_contains(self, index) result(res)
+        class(QItemSelection), intent(in) :: self
+        type(QModelIndex), intent(in) :: index
+        logical :: res
+        res = qtf_logical(qtf_qitemselection_contains(self%ptr, int(index%r, c_int), int(index%c, c_int), index%id, &
+                qtf_ptr(index%m)))
+    end function qitemselection_contains
+
+    !> The number of rectangles.
+    function qitemselection_count(self) result(res)
+        class(QItemSelection), intent(in) :: self
+        integer :: res
+        res = qtf_qitemselection_count(self%ptr)
+    end function qitemselection_count
+
+    !> True if nothing is in the selection.
+    function qitemselection_isEmpty(self) result(res)
+        class(QItemSelection), intent(in) :: self
+        logical :: res
+        res = qtf_logical(qtf_qitemselection_isEmpty(self%ptr))
+    end function qitemselection_isEmpty
+
+    !> Remove everything.
+    subroutine qitemselection_clear(self)
+        class(QItemSelection), intent(in) :: self
+        call qtf_qitemselection_clear(self%ptr)
+    end subroutine qitemselection_clear
+
+    !> All items in the selection.
+    function qitemselection_indexes(self) result(res)
+        class(QItemSelection), intent(in) :: self
+        type(QModelIndex), allocatable :: res(:)
+        integer(c_int) :: n_
+        type(c_ptr) :: p_
+        p_ = qtf_qitemselection_indexes(self%ptr, n_)
+        res = qtf_take_indexes(p_, n_)
+    end function qitemselection_indexes
+
+    !> Release the selection (what is selected in a view does not change).
+    subroutine qitemselection_delete(self)
+        class(QItemSelection), intent(inout) :: self
+        if (c_associated(self%ptr)) call qtf_qitemselection_delete(self%ptr)
+        self%ptr = c_null_ptr
+    end subroutine qitemselection_delete
+
+    !> Bind to a C++ QItemSelectionModel and its signals.
+    subroutine qitemselectionmodel_attach(self, ptr)
+        class(QItemSelectionModel), intent(inout) :: self
+        type(c_ptr), intent(in) :: ptr
+        call self%QObject%attach(ptr)
+        self%selectionChanged = QSignal(ptr, QTF_SIG_QITEMSELECTIONMODEL_SELECTIONCHANGED, self%serial)
+        self%currentChanged = QSignalInt4(ptr, QTF_SIG_QITEMSELECTIONMODEL_CURRENTCHANGED, self%serial)
+    end subroutine qitemselectionmodel_attach
+
+    !> A selection of items of `model` (views make their own).
+    function qitemselectionmodel_new(model, parent) result(res)
+        class(QAbstractItemModel), intent(in) :: model
+        class(QObject), intent(in), optional :: parent
+        type(QItemSelectionModel) :: res
+        call res%attach(qtf_qitemselectionmodel_new(qtf_live(model, 'QItemSelectionModel%new'), qtf_ptr(parent)))
+    end function qitemselectionmodel_new
+
+    !> Select (deselect, toggle) many items at once.
+    subroutine qitemselectionmodel_selectItems(self, selection, command)
+        class(QItemSelectionModel), intent(in) :: self
+        class(QItemSelection), intent(in) :: selection
+        integer, intent(in) :: command
+        call qtf_qitemselectionmodel_selectItems(qtf_live(self, 'QItemSelectionModel%selectItems'), selection%ptr, &
+                int(command, c_int))
+    end subroutine qitemselectionmodel_selectItems
+
+    !> Select (deselect, toggle) one item (with QItemSelectionModel_Rows: its row).
+    subroutine qitemselectionmodel_selectIndex(self, index, command)
+        class(QItemSelectionModel), intent(in) :: self
+        type(QModelIndex), intent(in) :: index
+        integer, intent(in) :: command
+        call qtf_qitemselectionmodel_selectIndex(qtf_live(self, 'QItemSelectionModel%selectIndex'), int(index%r, &
+                c_int), int(index%c, c_int), index%id, qtf_ptr(index%m), int(command, c_int))
+    end subroutine qitemselectionmodel_selectIndex
+
+    !> Make an item current, and change the selection with it (QItemSelectionModel_NoUpdate: leave the selection alone).
+    subroutine qitemselectionmodel_setCurrentIndex(self, index, command)
+        class(QItemSelectionModel), intent(in) :: self
+        type(QModelIndex), intent(in) :: index
+        integer, intent(in) :: command
+        call qtf_qitemselectionmodel_setCurrentIndex(qtf_live(self, 'QItemSelectionModel%setCurrentIndex'), &
+                int(index%r, c_int), int(index%c, c_int), index%id, qtf_ptr(index%m), int(command, c_int))
+    end subroutine qitemselectionmodel_setCurrentIndex
+
+    !> The current item (not valid if none).
+    function qitemselectionmodel_currentIndex(self) result(res)
+        class(QItemSelectionModel), intent(in) :: self
+        type(QModelIndex) :: res
+        integer(c_int) :: r_r
+        integer(c_int) :: r_c
+        integer(c_long_long) :: r_id
+        type(c_ptr) :: r_m
+        call qtf_qitemselectionmodel_currentIndex(qtf_live(self, 'QItemSelectionModel%currentIndex'), r_r, r_c, r_id, &
+                r_m)
+        res%r = int(r_r)
+        res%c = int(r_c)
+        res%id = r_id
+        call res%m%attach(r_m)
+    end function qitemselectionmodel_currentIndex
+
+    !> Deselect everything (the current item stays).
+    subroutine qitemselectionmodel_clearSelection(self)
+        class(QItemSelectionModel), intent(in) :: self
+        call qtf_qitemselectionmodel_clearSelection(qtf_live(self, 'QItemSelectionModel%clearSelection'))
+    end subroutine qitemselectionmodel_clearSelection
+
+    !> Deselect everything, and leave no current item.
+    subroutine qitemselectionmodel_clearAll(self)
+        class(QItemSelectionModel), intent(in) :: self
+        call qtf_qitemselectionmodel_clearAll(qtf_live(self, 'QItemSelectionModel%clearAll'))
+    end subroutine qitemselectionmodel_clearAll
+
+    !> True if something is selected.
+    function qitemselectionmodel_hasSelection(self) result(res)
+        class(QItemSelectionModel), intent(in) :: self
+        logical :: res
+        res = qtf_logical(qtf_qitemselectionmodel_hasSelection(qtf_live(self, 'QItemSelectionModel%hasSelection')))
+    end function qitemselectionmodel_hasSelection
+
+    !> True if the item is selected.
+    function qitemselectionmodel_isSelected(self, index) result(res)
+        class(QItemSelectionModel), intent(in) :: self
+        type(QModelIndex), intent(in) :: index
+        logical :: res
+        res = qtf_logical(qtf_qitemselectionmodel_isSelected(qtf_live(self, 'QItemSelectionModel%isSelected'), &
+                int(index%r, c_int), int(index%c, c_int), index%id, qtf_ptr(index%m)))
+    end function qitemselectionmodel_isSelected
+
+    !> True if all (selectable) items of a row are selected.
+    function qitemselectionmodel_isRowSelected(self, row, parent) result(res)
+        class(QItemSelectionModel), intent(in) :: self
+        integer, intent(in) :: row
+        type(QModelIndex), intent(in), optional :: parent
+        logical :: res
+        type(QModelIndex) :: parent_
+        parent_ = QModelIndex()
+        if (present(parent)) parent_ = parent
+        res = qtf_logical(qtf_qitemselectionmodel_isRowSelected(qtf_live(self, 'QItemSelectionModel%isRowSelected'), &
+                int(row, c_int), int(parent_%r, c_int), int(parent_%c, c_int), parent_%id, qtf_ptr(parent_%m)))
+    end function qitemselectionmodel_isRowSelected
+
+    !> The selection (a copy: delete it when done).
+    function qitemselectionmodel_selection(self) result(res)
+        class(QItemSelectionModel), intent(in) :: self
+        type(QItemSelection) :: res
+        res%ptr = qtf_qitemselectionmodel_selection(qtf_live(self, 'QItemSelectionModel%selection'))
+    end function qitemselectionmodel_selection
+
+    !> All selected items.
+    function qitemselectionmodel_selectedIndexes(self) result(res)
+        class(QItemSelectionModel), intent(in) :: self
+        type(QModelIndex), allocatable :: res(:)
+        integer(c_int) :: n_
+        type(c_ptr) :: p_
+        p_ = qtf_qitemselectionmodel_selectedIndexes(qtf_live(self, 'QItemSelectionModel%selectedIndexes'), n_)
+        res = qtf_take_indexes(p_, n_)
+    end function qitemselectionmodel_selectedIndexes
+
+    !> The items in `column` of the rows that are selected entirely.
+    function qitemselectionmodel_selectedRows(self, column) result(res)
+        class(QItemSelectionModel), intent(in) :: self
+        integer, intent(in), optional :: column
+        type(QModelIndex), allocatable :: res(:)
+        integer(c_int) :: column_
+        integer(c_int) :: n_
+        type(c_ptr) :: p_
+        column_ = 0
+        if (present(column)) column_ = int(column, c_int)
+        p_ = qtf_qitemselectionmodel_selectedRows(qtf_live(self, 'QItemSelectionModel%selectedRows'), column_, n_)
+        res = qtf_take_indexes(p_, n_)
+    end function qitemselectionmodel_selectedRows
+
+    !> The model whose items are selected.
+    function qitemselectionmodel_model(self) result(res)
+        class(QItemSelectionModel), intent(in) :: self
+        type(QAbstractItemModel) :: res
+        call res%attach(qtf_qitemselectionmodel_model(qtf_live(self, 'QItemSelectionModel%model')))
+    end function qitemselectionmodel_model
 
     !> Show `text` in the cell.
     subroutine qtfmodelrequest_setText(self, text)
@@ -6165,6 +6677,94 @@ contains
         call qtf_qabstractitemview_setModel(qtf_live(self, 'QAbstractItemView%setModel'), qtf_live(model, &
                 'QAbstractItemView%setModel'))
     end subroutine qabstractitemview_setModel
+
+    !> The model shown (also the item widgets' own: e.g. `m = table%model()`, then `m%index(row, column)`).
+    function qabstractitemview_model(self) result(res)
+        class(QAbstractItemView), intent(in) :: self
+        type(QAbstractItemModel) :: res
+        call res%attach(qtf_qabstractitemview_model(qtf_live(self, 'QAbstractItemView%model')))
+    end function qabstractitemview_model
+
+    !> What is selected, e.g. to select many rows at once (a null handle if the view has no model).
+    function qabstractitemview_selectionModel(self) result(res)
+        class(QAbstractItemView), intent(in) :: self
+        type(QItemSelectionModel) :: res
+        call res%attach(qtf_qabstractitemview_selectionModel(qtf_live(self, 'QAbstractItemView%selectionModel')))
+    end function qabstractitemview_selectionModel
+
+    !> Select everything (as the selection mode allows).
+    subroutine qabstractitemview_selectAll(self)
+        class(QAbstractItemView), intent(in) :: self
+        call qtf_qabstractitemview_selectAll(qtf_live(self, 'QAbstractItemView%selectAll'))
+    end subroutine qabstractitemview_selectAll
+
+    !> The current item (not valid if none).
+    function qabstractitemview_currentIndex(self) result(res)
+        class(QAbstractItemView), intent(in) :: self
+        type(QModelIndex) :: res
+        integer(c_int) :: r_r
+        integer(c_int) :: r_c
+        integer(c_long_long) :: r_id
+        type(c_ptr) :: r_m
+        call qtf_qabstractitemview_currentIndex(qtf_live(self, 'QAbstractItemView%currentIndex'), r_r, r_c, r_id, r_m)
+        res%r = int(r_r)
+        res%c = int(r_c)
+        res%id = r_id
+        call res%m%attach(r_m)
+    end function qabstractitemview_currentIndex
+
+    !> Make an item current (selecting it, as the selection mode says).
+    subroutine qabstractitemview_setCurrentIndex(self, index)
+        class(QAbstractItemView), intent(in) :: self
+        type(QModelIndex), intent(in) :: index
+        call qtf_qabstractitemview_setCurrentIndex(qtf_live(self, 'QAbstractItemView%setCurrentIndex'), int(index%r, &
+                c_int), int(index%c, c_int), index%id, qtf_ptr(index%m))
+    end subroutine qabstractitemview_setCurrentIndex
+
+    !> The widget shown in an item's place (`setIndexWidget`, or a persistent editor; a null handle if none).
+    function qabstractitemview_indexWidget(self, index) result(res)
+        class(QAbstractItemView), intent(in) :: self
+        type(QModelIndex), intent(in) :: index
+        type(QWidget) :: res
+        call res%attach(qtf_qabstractitemview_indexWidget(qtf_live(self, 'QAbstractItemView%indexWidget'), &
+                int(index%r, c_int), int(index%c, c_int), index%id, qtf_ptr(index%m)))
+    end function qabstractitemview_indexWidget
+
+    !> Show `widget` in an item's place (the view takes ownership; no argument: remove it).
+    subroutine qabstractitemview_setIndexWidget(self, index, widget)
+        class(QAbstractItemView), intent(in) :: self
+        type(QModelIndex), intent(in) :: index
+        class(QWidget), intent(in), optional :: widget
+        call qtf_qabstractitemview_setIndexWidget(qtf_live(self, 'QAbstractItemView%setIndexWidget'), int(index%r, &
+                c_int), int(index%c, c_int), index%id, qtf_ptr(index%m), qtf_ptr(widget))
+    end subroutine qabstractitemview_setIndexWidget
+
+    !> Open an editor on an item that stays open until `closePersistentEditor`.
+    subroutine qabstractitemview_openPersistentEditorAt(self, index)
+        class(QAbstractItemView), intent(in) :: self
+        type(QModelIndex), intent(in) :: index
+        call qtf_qabstractitemview_openPersistentEditorAt(qtf_live(self, 'QAbstractItemView%openPersistentEditorAt'), &
+                int(index%r, c_int), int(index%c, c_int), index%id, qtf_ptr(index%m))
+    end subroutine qabstractitemview_openPersistentEditorAt
+
+    !> Close an item's persistent editor.
+    subroutine qabstractitemview_closePersistentEditorAt(self, index)
+        class(QAbstractItemView), intent(in) :: self
+        type(QModelIndex), intent(in) :: index
+        call qtf_qabstractitemview_closePersistentEditorAt(qtf_live(self, &
+                'QAbstractItemView%closePersistentEditorAt'), int(index%r, c_int), int(index%c, c_int), index%id, &
+                        qtf_ptr(index%m))
+    end subroutine qabstractitemview_closePersistentEditorAt
+
+    !> True if an item has a persistent editor.
+    function qabstractitemview_isPersistentEditorOpenAt(self, index) result(res)
+        class(QAbstractItemView), intent(in) :: self
+        type(QModelIndex), intent(in) :: index
+        logical :: res
+        res = qtf_logical(qtf_qabstractitemview_isPersistentEditorOpenAt(qtf_live(self, &
+                'QAbstractItemView%isPersistentEditorOpenAt'), int(index%r, c_int), int(index%c, c_int), index%id, &
+                        qtf_ptr(index%m)))
+    end function qabstractitemview_isPersistentEditorOpenAt
 
     !> Edit every cell with `delegate`.
     subroutine qabstractitemview_setItemDelegate(self, delegate)
@@ -6952,6 +7552,22 @@ contains
         logical :: res
         res = qtf_logical(qtf_qtreeview_isNodeExpanded(qtf_live(self, 'QTreeView%isNodeExpanded'), int(node, c_int)))
     end function qtreeview_isNodeExpanded
+
+    !> The item of a QtfTreeModel's node in this view (through any proxy; not valid if it is not shown), e.g. for a QItemSelection.
+    function qtreeview_nodeIndex(self, node) result(res)
+        class(QTreeView), intent(in) :: self
+        integer, intent(in) :: node
+        type(QModelIndex) :: res
+        integer(c_int) :: r_r
+        integer(c_int) :: r_c
+        integer(c_long_long) :: r_id
+        type(c_ptr) :: r_m
+        call qtf_qtreeview_nodeIndex(qtf_live(self, 'QTreeView%nodeIndex'), int(node, c_int), r_r, r_c, r_id, r_m)
+        res%r = int(r_r)
+        res%c = int(r_c)
+        res%id = r_id
+        call res%m%attach(r_m)
+    end function qtreeview_nodeIndex
 
     !> Scroll so that the node is visible (expanding its parents).
     subroutine qtreeview_scrollToNode(self, node)
@@ -8011,6 +8627,60 @@ contains
         call qtf_qtablewidget_sortItems(qtf_live(self, 'QTableWidget%sortItems'), int(column, c_int), order_)
     end subroutine qtablewidget_sortItems
 
+    !> The widget shown in a cell (a null handle if none).
+    function qtablewidget_cellWidget(self, row, column) result(res)
+        class(QTableWidget), intent(in) :: self
+        integer, intent(in) :: row
+        integer, intent(in) :: column
+        type(QWidget) :: res
+        call res%attach(qtf_qtablewidget_cellWidget(qtf_live(self, 'QTableWidget%cellWidget'), int(row, c_int), &
+                int(column, c_int)))
+    end function qtablewidget_cellWidget
+
+    !> Show a widget in a cell, e.g. a combo box or a progress bar (the table takes ownership).
+    subroutine qtablewidget_setCellWidget(self, row, column, widget)
+        class(QTableWidget), intent(in) :: self
+        integer, intent(in) :: row
+        integer, intent(in) :: column
+        class(QWidget), intent(in) :: widget
+        call qtf_qtablewidget_setCellWidget(qtf_live(self, 'QTableWidget%setCellWidget'), int(row, c_int), &
+                int(column, c_int), qtf_live(widget, 'QTableWidget%setCellWidget'))
+    end subroutine qtablewidget_setCellWidget
+
+    !> Remove (and delete) the widget of a cell.
+    subroutine qtablewidget_removeCellWidget(self, row, column)
+        class(QTableWidget), intent(in) :: self
+        integer, intent(in) :: row
+        integer, intent(in) :: column
+        call qtf_qtablewidget_removeCellWidget(qtf_live(self, 'QTableWidget%removeCellWidget'), int(row, c_int), &
+                int(column, c_int))
+    end subroutine qtablewidget_removeCellWidget
+
+    !> Open an editor on a cell that stays open until `closePersistentEditor`.
+    subroutine qtablewidget_openPersistentEditorItem(self, item)
+        class(QTableWidget), intent(in) :: self
+        class(QTableWidgetItem), intent(in) :: item
+        call qtf_qtablewidget_openPersistentEditorItem(qtf_live(self, 'QTableWidget%openPersistentEditorItem'), &
+                item%ptr)
+    end subroutine qtablewidget_openPersistentEditorItem
+
+    !> Close a cell's persistent editor.
+    subroutine qtablewidget_closePersistentEditorItem(self, item)
+        class(QTableWidget), intent(in) :: self
+        class(QTableWidgetItem), intent(in) :: item
+        call qtf_qtablewidget_closePersistentEditorItem(qtf_live(self, 'QTableWidget%closePersistentEditorItem'), &
+                item%ptr)
+    end subroutine qtablewidget_closePersistentEditorItem
+
+    !> True if a cell has a persistent editor.
+    function qtablewidget_isPersistentEditorOpenItem(self, item) result(res)
+        class(QTableWidget), intent(in) :: self
+        class(QTableWidgetItem), intent(in) :: item
+        logical :: res
+        res = qtf_logical(qtf_qtablewidget_isPersistentEditorOpenItem(qtf_live(self, &
+                'QTableWidget%isPersistentEditorOpenItem'), item%ptr))
+    end function qtablewidget_isPersistentEditorOpenItem
+
     !> The first item (by row, then column) whose integer data (`item%setData`) is `value` (null if none).
     function qtablewidget_findData(self, value) result(res)
         class(QTableWidget), intent(in) :: self
@@ -8392,6 +9062,7 @@ contains
         self%currentItemChanged = QSignalTreeItem(ptr, QTF_SIG_QTREEWIDGET_CURRENTITEMCHANGED, self%serial)
         self%itemExpanded = QSignalTreeItem(ptr, QTF_SIG_QTREEWIDGET_ITEMEXPANDED, self%serial)
         self%itemCollapsed = QSignalTreeItem(ptr, QTF_SIG_QTREEWIDGET_ITEMCOLLAPSED, self%serial)
+        self%itemSelectionChanged = QSignal(ptr, QTF_SIG_QTREEWIDGET_ITEMSELECTIONCHANGED, self%serial)
     end subroutine qtreewidget_attach
 
     !> Create an empty tree.
@@ -8472,6 +9143,52 @@ contains
         class(QTreeWidgetItem), intent(in) :: item
         call qtf_qtreewidget_setCurrentItem(qtf_live(self, 'QTreeWidget%setCurrentItem'), item%ptr)
     end subroutine qtreewidget_setCurrentItem
+
+    !> The selected items (in no particular order).
+    function qtreewidget_selectedItems(self) result(res)
+        class(QTreeWidget), intent(in) :: self
+        type(QTreeWidgetItem), allocatable :: res(:)
+        integer(c_int) :: n_
+        type(c_ptr) :: p_
+        type(c_ptr), allocatable :: ptrs_(:)
+        integer :: i_
+        p_ = qtf_qtreewidget_selectedItems(qtf_live(self, 'QTreeWidget%selectedItems'), n_)
+        ptrs_ = qtf_take_ptrs(p_, n_)
+        allocate(res(n_))
+        do i_ = 1, n_
+            res(i_)%ptr = ptrs_(i_)
+        end do
+    end function qtreewidget_selectedItems
+
+    !> The model index of an item, e.g. for a QItemSelection.
+    function qtreewidget_indexFromItem(self, item, column) result(res)
+        class(QTreeWidget), intent(in) :: self
+        class(QTreeWidgetItem), intent(in) :: item
+        integer, intent(in), optional :: column
+        type(QModelIndex) :: res
+        integer(c_int) :: column_
+        integer(c_int) :: r_r
+        integer(c_int) :: r_c
+        integer(c_long_long) :: r_id
+        type(c_ptr) :: r_m
+        column_ = 0
+        if (present(column)) column_ = int(column, c_int)
+        call qtf_qtreewidget_indexFromItem(qtf_live(self, 'QTreeWidget%indexFromItem'), item%ptr, column_, r_r, r_c, &
+                r_id, r_m)
+        res%r = int(r_r)
+        res%c = int(r_c)
+        res%id = r_id
+        call res%m%attach(r_m)
+    end function qtreewidget_indexFromItem
+
+    !> The item of a model index (null if none).
+    function qtreewidget_itemFromIndex(self, index) result(res)
+        class(QTreeWidget), intent(in) :: self
+        type(QModelIndex), intent(in) :: index
+        type(QTreeWidgetItem) :: res
+        res%ptr = qtf_qtreewidget_itemFromIndex(qtf_live(self, 'QTreeWidget%itemFromIndex'), int(index%r, c_int), &
+                int(index%c, c_int), index%id, qtf_ptr(index%m))
+    end function qtreewidget_itemFromIndex
 
     !> Remove (and delete) all items.
     subroutine qtreewidget_clear(self)
@@ -8655,6 +9372,13 @@ contains
         p_ = qtf_qtextedit_toMarkdown(qtf_live(self, 'QTextEdit%toMarkdown'), n_)
         res = qtf_take_string(p_, n_)
     end function qtextedit_toMarkdown
+
+    !> The text document (owned by the editor), e.g. for its `setMarkdown` with QTextDocument_MarkdownNoHTML.
+    function qtextedit_document(self) result(res)
+        class(QTextEdit), intent(in) :: self
+        type(QTextDocument) :: res
+        call res%attach(qtf_qtextedit_document(qtf_live(self, 'QTextEdit%document')))
+    end function qtextedit_document
 
     !> Append a paragraph.
     subroutine qtextedit_append(self, text)
@@ -12401,6 +13125,129 @@ contains
             call self%f(item, int(args%i(1)))
         end if
     end subroutine tree_item_int_handler_invoke
+
+    !> Connect a slot (with optional user data) to this signal.
+    subroutine qsignaltextfromvalue_connect(self, slot, data, connection)
+        class(QSignalTextFromValue), intent(in) :: self
+        procedure(qt_slot_text_from_value) :: slot
+        class(*), intent(inout), target, optional :: data
+        type(QMetaObject_Connection), intent(out), optional :: connection   !! to disconnect it later
+        type(text_from_value_handler) :: h
+        h%f => slot
+        call qt_connect_handler(self, h, data, connection)
+    end subroutine qsignaltextfromvalue_connect
+
+    !> Call the slot with (value, text) and hand the text back to the spin box.
+    subroutine text_from_value_handler_invoke(self, args, data)
+        class(text_from_value_handler), intent(in) :: self
+        type(qtf_args), intent(in) :: args
+        class(*), pointer, intent(in) :: data
+        character(len=:), allocatable :: text
+        text = qtf_string(args%s, args%slen)
+        if (associated(data)) then
+            call self%f(args%d(1), text, data)
+        else
+            call self%f(args%d(1), text)
+        end if
+        if (allocated(text)) call qtf_spin_set_text(args%p, text, len(text, c_int))
+    end subroutine text_from_value_handler_invoke
+
+    !> True if the index refers to an item (its model exists, and it has a row and a column).
+    logical function qmodelindex_isValid(self)
+        class(QModelIndex), intent(in) :: self
+        qmodelindex_isValid = self%r >= 0 .and. self%c >= 0 .and. .not. self%m%isNull()
+    end function qmodelindex_isValid
+
+    !> The row under the parent (0-based; -1 if invalid).
+    integer function qmodelindex_row(self)
+        class(QModelIndex), intent(in) :: self
+        qmodelindex_row = self%r
+    end function qmodelindex_row
+
+    !> The column (0-based; -1 if invalid).
+    integer function qmodelindex_column(self)
+        class(QModelIndex), intent(in) :: self
+        qmodelindex_column = self%c
+    end function qmodelindex_column
+
+    !> The model (a null handle if invalid).
+    function qmodelindex_model(self) result(model)
+        class(QModelIndex), intent(in) :: self
+        type(QAbstractItemModel) :: model
+        model = self%m
+    end function qmodelindex_model
+
+    !> The index of the parent item (invalid for a top-level item).
+    function qmodelindex_parent(self) result(res)
+        class(QModelIndex), intent(in) :: self
+        type(QModelIndex) :: res
+        if (self%isValid()) res = self%m%parentIndex(self)
+    end function qmodelindex_parent
+
+    !> The item at another row and column under the same parent (invalid if there is none).
+    function qmodelindex_sibling(self, row, column) result(res)
+        class(QModelIndex), intent(in) :: self
+        integer, intent(in) :: row, column
+        type(QModelIndex) :: res
+        if (self%isValid()) res = self%m%index(row, column, self%parent())
+    end function qmodelindex_sibling
+
+    !> The item's data in a role, as text (default: Qt_DisplayRole, the text shown; '' if invalid).
+    function qmodelindex_data(self, role) result(res)
+        class(QModelIndex), intent(in) :: self
+        integer, intent(in), optional :: role
+        character(len=:), allocatable :: res
+        if (.not. self%isValid()) then
+            res = ''
+        else
+            res = self%m%data(self, role)
+        end if
+    end function qmodelindex_data
+
+    !> True if two indexes refer to the same item (all invalid indexes are equal).
+    logical function qmodelindex_eq(a, b)
+        class(QModelIndex), intent(in) :: a
+        type(QModelIndex), intent(in) :: b
+        if (a%isValid() .and. b%isValid()) then
+            qmodelindex_eq = a%r == b%r .and. a%c == b%c .and. a%id == b%id .and. c_associated(a%m%ptr, b%m%ptr)
+        else
+            qmodelindex_eq = a%isValid() .eqv. b%isValid()
+        end if
+    end function qmodelindex_eq
+
+    !> True if two indexes refer to different items.
+    logical function qmodelindex_ne(a, b)
+        class(QModelIndex), intent(in) :: a
+        type(QModelIndex), intent(in) :: b
+        qmodelindex_ne = .not. a == b
+    end function qmodelindex_ne
+
+    !> Convert a malloc'd array of `n` indexes returned by the shim, then free it.
+    function qtf_take_indexes(p, n) result(list)
+        type(c_ptr), intent(in) :: p
+        integer(c_int), intent(in) :: n
+        type(QModelIndex), allocatable :: list(:)
+        type(qtf_index_data), pointer :: buf(:)
+        integer :: i
+        allocate(list(n))
+        if (n > 0) then
+            call c_f_pointer(p, buf, [n])
+            do i = 1, n
+                list(i)%r = int(buf(i)%row)
+                list(i)%c = int(buf(i)%column)
+                list(i)%id = buf(i)%id
+                if (i > 1) then
+                    ! usually all in one model
+                    if (c_associated(buf(i)%model, list(i - 1)%m%ptr)) then
+                        list(i)%m = list(i - 1)%m
+                        cycle
+                    end if
+                end if
+                call list(i)%m%attach(buf(i)%model)
+            end do
+        end if
+        call qtf_free(p)
+    end function qtf_take_indexes
 
     !> Modal font chooser; returns the chosen font, or the initial one if
     !> cancelled (then `ok` is false).

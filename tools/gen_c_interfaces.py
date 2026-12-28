@@ -20,6 +20,9 @@ Supported C types (anything else is an error, so new types are added here):
     double *x                   real(c_double), intent(out)
     int x                       integer(c_int), value
     double x                    real(c_double), value
+    long long x                 integer(c_long_long), value
+    long long *x                integer(c_long_long), intent(out)
+    qtf_handle *x               type(c_ptr), intent(out)
     qtf_*_fn x                  type(c_funptr), value
 
     return: void, void *, void **, char *, int *, int, double
@@ -54,6 +57,7 @@ PARAMS = [
     (r"long long ", "integer(c_long_long), value", "c_long_long"),
     (r"int ", "integer(c_int), value", "c_int"),
     (r"double ", "real(c_double), value", "c_double"),
+    (r"qtf_handle \*", "type(c_ptr), intent(out)", "c_ptr"),
     (r"qtf_\w+_fn ", "type(c_funptr), value", "c_funptr"),
 ]
 

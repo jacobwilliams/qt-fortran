@@ -23,6 +23,7 @@
 
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 #include <unordered_map>
 
 // ---------------------------------------------------------------------------
@@ -33,6 +34,18 @@ char *qtf_to_c(const QString &s, int *len) {
     *len = static_cast<int>(b.size());
     char *p = static_cast<char *>(std::malloc(b.size() + 1));
     std::memcpy(p, b.constData(), b.size() + 1);
+    return p;
+}
+
+char *qtf_bytes(const QByteArray &b, int *len) {
+    // lengths cross the interface as int: stop rather than lose data
+    if (b.size() > std::numeric_limits<int>::max())
+        qFatal("qt-fortran: %lld bytes don't fit in one string (at most 2 GiB); read them in pieces",
+               static_cast<long long>(b.size()));
+    *len = static_cast<int>(b.size());
+    char *p = static_cast<char *>(std::malloc(b.size() + 1));
+    std::memcpy(p, b.constData(), b.size());
+    p[b.size()] = 0;
     return p;
 }
 
