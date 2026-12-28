@@ -222,11 +222,11 @@ contains
         type(QTextDocument) :: doc, editor_doc
         type(QTextEdit) :: edit
         character(len=*), parameter :: text = 'A **bold** <b>tag</b>'
+        character(len=:), allocatable :: markdown
 
         doc = QTextDocument()
         call doc%setMarkdown(text)
         call check(doc%toPlainText() == 'A bold tag', 'setMarkdown: HTML is used')
-        call check(index(doc%toMarkdown(), '**bold**') > 0, 'toMarkdown')
         call doc%setMarkdown(text, ior(QTextDocument_MarkdownDialectGitHub, QTextDocument_MarkdownNoHTML))
         call check(doc%toPlainText() == 'A bold <b>tag</b>', 'MarkdownNoHTML: HTML is text')
         call check(index(doc%toHtml(), 'font-weight') > 0, 'Markdown still works')
@@ -234,6 +234,10 @@ contains
         call check(doc%toPlainText() == '~~gone~~', 'CommonMark has no strikethrough')
         call doc%setMarkdown('~~gone~~')
         call check(doc%toPlainText() == 'gone', 'GitHub does')
+        ! (a heading and a list: Qt writes ** only if the font it finds is bold, and CI machines may have no fonts)
+        call doc%setMarkdown('# Title'//new_line('a')//new_line('a')//'- one'//new_line('a')//'- two')
+        markdown = doc%toMarkdown()
+        call check(index(markdown, '# ') == 1 .and. index(markdown, new_line('a')//'- ') > 0, 'toMarkdown')
         call doc%delete()
 
         edit = QTextEdit()
