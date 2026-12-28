@@ -25,7 +25,9 @@ Module keys:
                   (fields are int, double, bool, double[N] or another value type).
                   To return one, give `out = {r = "{v}.red()", ...}`: C++ expressions
                   for each (scalar) field of the C++ value `{v}`.
-                  A field may also be an int64 or an object handle (QClass).
+                  A field may also be an int64 or a QObject (QClass): its
+                  Fortran component is a type(qtf_object_ref), not a QClass handle
+                  (ifx rejected those: see qtf_object_ref in qt_core).
                   To return arrays of one, give `list = {cpp = f, fortran = g}`:
                   the C++ function f(list, len) returns a malloc'd array (void *),
                   which the Fortran function g(ptr, len) converts and frees.
@@ -298,7 +300,7 @@ def value_f_args(vt, expr):
         elif ARRAY_FIELD.fullmatch(t):
             out.append(e)
         elif is_handle(t):
-            out.append(f"qtf_ptr({e})")
+            out.append(f"{e}%checked()")
         else:
             out.append({"double": e, "int64": e, "bool": f"qtf_int({e})"}.get(t, f"int({e}, c_int)"))
     return out

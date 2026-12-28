@@ -130,6 +130,10 @@ contains
         call check(table%currentIndex() == i .and. table%currentRow() == 1, 'setCurrentIndex')
         call table%delete()
         call check(.not. i%isValid(), 'the index of a deleted model is not valid')
+        model = i%model()
+        call check(model%isNull(), 'and has no model')
+        i = QModelIndex()
+        call check(.not. i%isValid() .and. i%row() == -1 .and. i == j, 'QModelIndex(): the invalid index')
     end subroutine test_indexes
 
     !> Many rows of a table selected with one call.

@@ -2762,7 +2762,7 @@ module qt_widgets
         integer :: r = -1                      !! the row (use `row()`)
         integer :: c = -1                      !! the column (use `column()`)
         integer(c_long_long) :: id = 0         !! the model's own identification of the item
-        type(QAbstractItemModel) :: m          !! the model (use `model()`)
+        type(qtf_object_ref) :: m              !! the model (use `model()`)
     contains
         procedure :: isValid => qmodelindex_isValid
         procedure :: row => qmodelindex_row
@@ -5926,7 +5926,7 @@ contains
         parent_ = QModelIndex()
         if (present(parent)) parent_ = parent
         res = qtf_qabstractitemmodel_rowCount(qtf_live(self, 'QAbstractItemModel%rowCount'), int(parent_%r, c_int), &
-                int(parent_%c, c_int), parent_%id, qtf_ptr(parent_%m))
+                int(parent_%c, c_int), parent_%id, parent_%m%checked())
     end function qabstractitemmodel_rowCount
 
     !> Number of columns.
@@ -5938,7 +5938,7 @@ contains
         parent_ = QModelIndex()
         if (present(parent)) parent_ = parent
         res = qtf_qabstractitemmodel_columnCount(qtf_live(self, 'QAbstractItemModel%columnCount'), int(parent_%r, &
-                c_int), int(parent_%c, c_int), parent_%id, qtf_ptr(parent_%m))
+                c_int), int(parent_%c, c_int), parent_%id, parent_%m%checked())
     end function qabstractitemmodel_columnCount
 
     !> The item at a row and column (0-based) under `parent` (default: top level); not valid if there is none.
@@ -5959,7 +5959,7 @@ contains
         parent_ = QModelIndex()
         if (present(parent)) parent_ = parent
         call qtf_qabstractitemmodel_index(qtf_live(self, 'QAbstractItemModel%index'), int(row, c_int), column_, &
-                int(parent_%r, c_int), int(parent_%c, c_int), parent_%id, qtf_ptr(parent_%m), r_r, r_c, r_id, r_m)
+                int(parent_%r, c_int), int(parent_%c, c_int), parent_%id, parent_%m%checked(), r_r, r_c, r_id, r_m)
         res%r = int(r_r)
         res%c = int(r_c)
         res%id = r_id
@@ -5976,7 +5976,7 @@ contains
         integer(c_long_long) :: r_id
         type(c_ptr) :: r_m
         call qtf_qabstractitemmodel_parentIndex(qtf_live(self, 'QAbstractItemModel%parentIndex'), int(index%r, &
-                c_int), int(index%c, c_int), index%id, qtf_ptr(index%m), r_r, r_c, r_id, r_m)
+                c_int), int(index%c, c_int), index%id, index%m%checked(), r_r, r_c, r_id, r_m)
         res%r = int(r_r)
         res%c = int(r_c)
         res%id = r_id
@@ -5995,7 +5995,7 @@ contains
         role_ = Qt_DisplayRole
         if (present(role)) role_ = int(role, c_int)
         p_ = qtf_qabstractitemmodel_data(qtf_live(self, 'QAbstractItemModel%data'), int(index%r, c_int), int(index%c, &
-                c_int), index%id, qtf_ptr(index%m), role_, n_)
+                c_int), index%id, index%m%checked(), role_, n_)
         res = qtf_take_string(p_, n_)
     end function qabstractitemmodel_data
 
@@ -6020,8 +6020,8 @@ contains
         type(QModelIndex), intent(in) :: bottomRight
         type(QItemSelection) :: res
         res%ptr = qtf_qitemselection_fromRange(int(topLeft%r, c_int), int(topLeft%c, c_int), topLeft%id, &
-                qtf_ptr(topLeft%m), int(bottomRight%r, c_int), int(bottomRight%c, c_int), bottomRight%id, &
-                        qtf_ptr(bottomRight%m))
+                topLeft%m%checked(), int(bottomRight%r, c_int), int(bottomRight%c, c_int), bottomRight%id, &
+                        bottomRight%m%checked())
     end function qitemselection_fromRange
 
     !> Add the rectangle of cells between two items (of one parent).
@@ -6030,8 +6030,8 @@ contains
         type(QModelIndex), intent(in) :: topLeft
         type(QModelIndex), intent(in) :: bottomRight
         call qtf_qitemselection_select(self%ptr, int(topLeft%r, c_int), int(topLeft%c, c_int), topLeft%id, &
-                qtf_ptr(topLeft%m), int(bottomRight%r, c_int), int(bottomRight%c, c_int), bottomRight%id, &
-                        qtf_ptr(bottomRight%m))
+                topLeft%m%checked(), int(bottomRight%r, c_int), int(bottomRight%c, c_int), bottomRight%id, &
+                        bottomRight%m%checked())
     end subroutine qitemselection_select
 
     !> Combine with another selection: QItemSelectionModel_Select, _Deselect or _Toggle its items.
@@ -6048,7 +6048,7 @@ contains
         type(QModelIndex), intent(in) :: index
         logical :: res
         res = qtf_logical(qtf_qitemselection_contains(self%ptr, int(index%r, c_int), int(index%c, c_int), index%id, &
-                qtf_ptr(index%m)))
+                index%m%checked()))
     end function qitemselection_contains
 
     !> The number of rectangles.
@@ -6120,7 +6120,7 @@ contains
         type(QModelIndex), intent(in) :: index
         integer, intent(in) :: command
         call qtf_qitemselectionmodel_selectIndex(qtf_live(self, 'QItemSelectionModel%selectIndex'), int(index%r, &
-                c_int), int(index%c, c_int), index%id, qtf_ptr(index%m), int(command, c_int))
+                c_int), int(index%c, c_int), index%id, index%m%checked(), int(command, c_int))
     end subroutine qitemselectionmodel_selectIndex
 
     !> Make an item current, and change the selection with it (QItemSelectionModel_NoUpdate: leave the selection alone).
@@ -6129,7 +6129,7 @@ contains
         type(QModelIndex), intent(in) :: index
         integer, intent(in) :: command
         call qtf_qitemselectionmodel_setCurrentIndex(qtf_live(self, 'QItemSelectionModel%setCurrentIndex'), &
-                int(index%r, c_int), int(index%c, c_int), index%id, qtf_ptr(index%m), int(command, c_int))
+                int(index%r, c_int), int(index%c, c_int), index%id, index%m%checked(), int(command, c_int))
     end subroutine qitemselectionmodel_setCurrentIndex
 
     !> The current item (not valid if none).
@@ -6173,7 +6173,7 @@ contains
         type(QModelIndex), intent(in) :: index
         logical :: res
         res = qtf_logical(qtf_qitemselectionmodel_isSelected(qtf_live(self, 'QItemSelectionModel%isSelected'), &
-                int(index%r, c_int), int(index%c, c_int), index%id, qtf_ptr(index%m)))
+                int(index%r, c_int), int(index%c, c_int), index%id, index%m%checked()))
     end function qitemselectionmodel_isSelected
 
     !> True if all (selectable) items of a row are selected.
@@ -6186,7 +6186,7 @@ contains
         parent_ = QModelIndex()
         if (present(parent)) parent_ = parent
         res = qtf_logical(qtf_qitemselectionmodel_isRowSelected(qtf_live(self, 'QItemSelectionModel%isRowSelected'), &
-                int(row, c_int), int(parent_%r, c_int), int(parent_%c, c_int), parent_%id, qtf_ptr(parent_%m)))
+                int(row, c_int), int(parent_%r, c_int), int(parent_%c, c_int), parent_%id, parent_%m%checked()))
     end function qitemselectionmodel_isRowSelected
 
     !> The selection (a copy: delete it when done).
@@ -6718,7 +6718,7 @@ contains
         class(QAbstractItemView), intent(in) :: self
         type(QModelIndex), intent(in) :: index
         call qtf_qabstractitemview_setCurrentIndex(qtf_live(self, 'QAbstractItemView%setCurrentIndex'), int(index%r, &
-                c_int), int(index%c, c_int), index%id, qtf_ptr(index%m))
+                c_int), int(index%c, c_int), index%id, index%m%checked())
     end subroutine qabstractitemview_setCurrentIndex
 
     !> The widget shown in an item's place (`setIndexWidget`, or a persistent editor; a null handle if none).
@@ -6727,7 +6727,7 @@ contains
         type(QModelIndex), intent(in) :: index
         type(QWidget) :: res
         call res%attach(qtf_qabstractitemview_indexWidget(qtf_live(self, 'QAbstractItemView%indexWidget'), &
-                int(index%r, c_int), int(index%c, c_int), index%id, qtf_ptr(index%m)))
+                int(index%r, c_int), int(index%c, c_int), index%id, index%m%checked()))
     end function qabstractitemview_indexWidget
 
     !> Show `widget` in an item's place (the view takes ownership; no argument: remove it).
@@ -6736,7 +6736,7 @@ contains
         type(QModelIndex), intent(in) :: index
         class(QWidget), intent(in), optional :: widget
         call qtf_qabstractitemview_setIndexWidget(qtf_live(self, 'QAbstractItemView%setIndexWidget'), int(index%r, &
-                c_int), int(index%c, c_int), index%id, qtf_ptr(index%m), qtf_ptr(widget))
+                c_int), int(index%c, c_int), index%id, index%m%checked(), qtf_ptr(widget))
     end subroutine qabstractitemview_setIndexWidget
 
     !> Open an editor on an item that stays open until `closePersistentEditor`.
@@ -6744,7 +6744,7 @@ contains
         class(QAbstractItemView), intent(in) :: self
         type(QModelIndex), intent(in) :: index
         call qtf_qabstractitemview_openPersistentEditorAt(qtf_live(self, 'QAbstractItemView%openPersistentEditorAt'), &
-                int(index%r, c_int), int(index%c, c_int), index%id, qtf_ptr(index%m))
+                int(index%r, c_int), int(index%c, c_int), index%id, index%m%checked())
     end subroutine qabstractitemview_openPersistentEditorAt
 
     !> Close an item's persistent editor.
@@ -6753,7 +6753,7 @@ contains
         type(QModelIndex), intent(in) :: index
         call qtf_qabstractitemview_closePersistentEditorAt(qtf_live(self, &
                 'QAbstractItemView%closePersistentEditorAt'), int(index%r, c_int), int(index%c, c_int), index%id, &
-                        qtf_ptr(index%m))
+                        index%m%checked())
     end subroutine qabstractitemview_closePersistentEditorAt
 
     !> True if an item has a persistent editor.
@@ -6763,7 +6763,7 @@ contains
         logical :: res
         res = qtf_logical(qtf_qabstractitemview_isPersistentEditorOpenAt(qtf_live(self, &
                 'QAbstractItemView%isPersistentEditorOpenAt'), int(index%r, c_int), int(index%c, c_int), index%id, &
-                        qtf_ptr(index%m)))
+                        index%m%checked()))
     end function qabstractitemview_isPersistentEditorOpenAt
 
     !> Edit every cell with `delegate`.
@@ -9187,7 +9187,7 @@ contains
         type(QModelIndex), intent(in) :: index
         type(QTreeWidgetItem) :: res
         res%ptr = qtf_qtreewidget_itemFromIndex(qtf_live(self, 'QTreeWidget%itemFromIndex'), int(index%r, c_int), &
-                int(index%c, c_int), index%id, qtf_ptr(index%m))
+                int(index%c, c_int), index%id, index%m%checked())
     end function qtreewidget_itemFromIndex
 
     !> Remove (and delete) all items.
@@ -13174,14 +13174,17 @@ contains
     function qmodelindex_model(self) result(model)
         class(QModelIndex), intent(in) :: self
         type(QAbstractItemModel) :: model
-        model = self%m
+        if (.not. self%m%isNull()) call model%attach(self%m%ptr)
     end function qmodelindex_model
 
     !> The index of the parent item (invalid for a top-level item).
     function qmodelindex_parent(self) result(res)
         class(QModelIndex), intent(in) :: self
         type(QModelIndex) :: res
-        if (self%isValid()) res = self%m%parentIndex(self)
+        type(QAbstractItemModel) :: model
+        if (.not. self%isValid()) return
+        model = self%model()
+        res = model%parentIndex(self)
     end function qmodelindex_parent
 
     !> The item at another row and column under the same parent (invalid if there is none).
@@ -13189,7 +13192,10 @@ contains
         class(QModelIndex), intent(in) :: self
         integer, intent(in) :: row, column
         type(QModelIndex) :: res
-        if (self%isValid()) res = self%m%index(row, column, self%parent())
+        type(QAbstractItemModel) :: model
+        if (.not. self%isValid()) return
+        model = self%model()
+        res = model%index(row, column, self%parent())
     end function qmodelindex_sibling
 
     !> The item's data in a role, as text (default: Qt_DisplayRole, the text shown; '' if invalid).
@@ -13197,10 +13203,12 @@ contains
         class(QModelIndex), intent(in) :: self
         integer, intent(in), optional :: role
         character(len=:), allocatable :: res
+        type(QAbstractItemModel) :: model
         if (.not. self%isValid()) then
             res = ''
         else
-            res = self%m%data(self, role)
+            model = self%model()
+            res = model%data(self, role)
         end if
     end function qmodelindex_data
 

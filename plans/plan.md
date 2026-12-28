@@ -157,6 +157,12 @@ user code   ->  use qt                      Modern Fortran OO API
   small. This is a heap overflow and an intermittent crash. It was found in the
   timeseries example with Guard Malloc and reproduced without Qt (any flags).
   Build such string arrays in a fixed-length variable first.
+- **ifx 2025.3 pitfall**: error #9066 (without a line number) in qt_widgets when
+  the value type `QModelIndex` had a QObject handle as a component. The likely
+  trigger is the empty constructor `QModelIndex()`: ifx seems to take the
+  default values of the handle's signals for calls of the functions `QSignal()`
+  and `QSignalString()`. A small reproducer didn't show it. Value types refer to
+  objects with `qtf_object_ref` (pointer and serial number) instead.
 
 ## Platforms & toolchains (and fpm packaging)
 

@@ -1597,7 +1597,7 @@ fortran_decls_after = '''
         integer :: r = -1                      !! the row (use `row()`)
         integer :: c = -1                      !! the column (use `column()`)
         integer(c_long_long) :: id = 0         !! the model's own identification of the item
-        type(QAbstractItemModel) :: m          !! the model (use `model()`)
+        type(qtf_object_ref) :: m              !! the model (use `model()`)
     contains
         procedure :: isValid => qmodelindex_isValid
         procedure :: row => qmodelindex_row
@@ -1942,14 +1942,17 @@ fortran_procedures = '''
     function qmodelindex_model(self) result(model)
         class(QModelIndex), intent(in) :: self
         type(QAbstractItemModel) :: model
-        model = self%m
+        if (.not. self%m%isNull()) call model%attach(self%m%ptr)
     end function qmodelindex_model
 
     !> The index of the parent item (invalid for a top-level item).
     function qmodelindex_parent(self) result(res)
         class(QModelIndex), intent(in) :: self
         type(QModelIndex) :: res
-        if (self%isValid()) res = self%m%parentIndex(self)
+        type(QAbstractItemModel) :: model
+        if (.not. self%isValid()) return
+        model = self%model()
+        res = model%parentIndex(self)
     end function qmodelindex_parent
 
     !> The item at another row and column under the same parent (invalid if there is none).
@@ -1957,7 +1960,10 @@ fortran_procedures = '''
         class(QModelIndex), intent(in) :: self
         integer, intent(in) :: row, column
         type(QModelIndex) :: res
-        if (self%isValid()) res = self%m%index(row, column, self%parent())
+        type(QAbstractItemModel) :: model
+        if (.not. self%isValid()) return
+        model = self%model()
+        res = model%index(row, column, self%parent())
     end function qmodelindex_sibling
 
     !> The item's data in a role, as text (default: Qt_DisplayRole, the text shown; '' if invalid).
@@ -1965,10 +1971,12 @@ fortran_procedures = '''
         class(QModelIndex), intent(in) :: self
         integer, intent(in), optional :: role
         character(len=:), allocatable :: res
+        type(QAbstractItemModel) :: model
         if (.not. self%isValid()) then
             res = ''
         else
-            res = self%m%data(self, role)
+            model = self%model()
+            res = model%data(self, role)
         end if
     end function qmodelindex_data
 

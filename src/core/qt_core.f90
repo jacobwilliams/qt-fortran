@@ -260,6 +260,20 @@ module qt_core
         procedure :: emit => qsignaldouble_emit
     end type QSignalDouble
 
+    !> A reference to a QObject inside a value type (e.g. the model of a
+    !> QModelIndex). Not a QObject handle: ifx 2025.3 rejected qt_widgets when
+    !> QModelIndex held one (error #9066). Apparently, in `QModelIndex()`, it takes
+    !> the default values of the handle's signals for calls of the functions
+    !> `QSignal()` and `QSignalString()`.
+    type, public :: qtf_object_ref
+        type(c_ptr) :: ptr = c_null_ptr
+        integer(c_int) :: serial = 0   !! the object's serial number (see QObject)
+    contains
+        procedure :: attach => qtf_object_ref_attach
+        procedure :: isNull => qtf_object_ref_isNull
+        procedure :: checked => qtf_object_ref_checked
+    end type qtf_object_ref
+
     !> Constructor: `QSignal(parent)` creates a signal defined in Fortran (emit it with `emit`).
     interface QSignal
         module procedure :: qsignal_new
@@ -932,6 +946,29 @@ contains
             error stop 'qt: an object passed as an argument has been deleted (e.g. together with its parent)'
         qtf_ptr = obj%ptr
     end function qtf_ptr
+
+    !> Refer to an existing Qt object (or to none: a null pointer).
+    subroutine qtf_object_ref_attach(self, ptr)
+        class(qtf_object_ref), intent(inout) :: self
+        type(c_ptr), intent(in) :: ptr
+        self%ptr = ptr
+        self%serial = qtf_object_serial(ptr)
+    end subroutine qtf_object_ref_attach
+
+    !> True if there is no object, or it has been deleted.
+    logical function qtf_object_ref_isNull(self)
+        class(qtf_object_ref), intent(in) :: self
+        qtf_object_ref_isNull = .true.
+        if (c_associated(self%ptr)) qtf_object_ref_isNull = qtf_object_alive(self%ptr, self%serial) == 0
+    end function qtf_object_ref_isNull
+
+    !> The C++ object, or null for none; stops with a message if it was deleted (like `qtf_ptr`).
+    type(c_ptr) function qtf_object_ref_checked(self)
+        class(qtf_object_ref), intent(in) :: self
+        if (c_associated(self%ptr) .and. self%isNull()) &
+            error stop 'qt: an object passed as an argument has been deleted (e.g. together with its parent)'
+        qtf_object_ref_checked = self%ptr
+    end function qtf_object_ref_checked
 
     !> The C++ object of a handle, checked: stops with a message naming `where`
     !> (e.g. 'QLabel%setText') if the handle is null or its object was deleted.
