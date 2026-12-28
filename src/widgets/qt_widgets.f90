@@ -2762,7 +2762,7 @@ module qt_widgets
         integer :: r = -1                      !! the row (use `row()`)
         integer :: c = -1                      !! the column (use `column()`)
         integer(c_long_long) :: id = 0         !! the model's own identification of the item
-        type(qtf_object_ref) :: m              !! the model (use `model()`)
+        type(qtf_object_ref) :: m = qtf_object_ref()  !! the model (use `model()`)
     contains
         procedure :: isValid => qmodelindex_isValid
         procedure :: row => qmodelindex_row
